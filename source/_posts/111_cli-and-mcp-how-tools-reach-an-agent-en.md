@@ -1,0 +1,247 @@
+---
+title: "CLI and MCP: How Tools Reach an Agent"
+date: 2026-12-12
+categories: AI
+tags: [CLI, MCP]
+lang: en
+---
+
+An agent does not do work by itself; it emits text. The actual querying, calling, and editing is done by programs that already exist. Handing those programs to an agent leaves two routes today: the command line, and MCP. This article is about what each one is, how to use it, and where each one breaks.
+
+MCP has been moving. The protocol revision dated July 28, 2026 deleted the opening handshake, the step where client and server announce their versions and capabilities to each other before anything else happens. Moving it into every request means a server no longer has to remember what was said last time, and the connection itself carries no state. The same revision retired three rarely used features and left clients with a single capability. The changes reach the protocol's foundation and drew little public discussion, largely because most people have not started using it yet.
+
+The command line has barely moved, because its rules settled in the 1970s and have not changed since. Douyin's interest-card tool, released in November, follows those old rules exactly: an npm package with over fourteen hundred files, one directory of documentation written for AI readers, and two subcommands that open a browser, click through pages, and take screenshots so the agent can check its own work. No handshake, no capability negotiation, and it works the moment it is installed.
+
+Put those two facts side by side and the usual comparison starts to look off target. CLI and MCP get weighed against each other on cost and coverage, but they are contracts at different layers solving different problems. Lay the implementations side by side and they turn out to be closer at the transport layer than at the protocol layer, and that mismatch is where most of the bad comparisons begin.
+
+<!-- more -->
+
+## 1. A CLI is a process contract
+
+Reading CLI as "command-line interface" is misleading, because the interface is only the shell. The core is a process contract the operating system enforces, with five channels each carrying one thing: argv carries arguments, stdin takes bulk input, stdout emits data, stderr emits diagnostics, and the exit code delivers the verdict.
+
+![The five channels of a CLI](/img/cli-five-channels-en.png)
+
+Of those five, only stdout carries data meant for a parser. stderr exists precisely so diagnostics cannot contaminate the data stream. A command can write JSON to stdout and a progress bar to stderr at the same time without either interfering with the other. The exit code is blunter still: an integer from 0 to 255 with no formatting ambiguity, and the first thing any script checks.
+
+What makes the contract unusual is that the operating system guarantees it, so it does not depend on every implementer having read the same specification. Programs written in C, Go, or Node can be chained by the same shell as long as they honor those five channels. That is also why models know it so well. Training data holds decades of shell scripts, and `cmd | grep | xargs` is a familiar construction rather than an obscure bit of syntax.
+
+The old Unix discipline of keeping stdout for data and stderr for anything meant for human eyes became valuable again after 2024, and not for Unix's sake. Agents started calling these programs, and an agent's ability to parse text has limits. A command that mixes logs into stdout is merely untidy to a person. An agent reads it as a parse failure.
+
+## 2. MCP is a message contract
+
+MCP is a protocol, not a collection of tools. It has two layers: a data layer that defines message structure and method names over JSON-RPC 2.0, and a transport layer handling connection setup, message framing, and authorization. The specification says outright that it drew inspiration from the Language Server Protocol, taking the idea that gave editors a uniform way to consume language capabilities and applying it to AI applications consuming external capabilities.
+
+![The two layers of MCP](/img/mcp-two-layers-en.png)
+
+The data layer defines three server primitives. Tools are executable functions the model decides to invoke. Resources are read-only context the application hands to the model. Prompts are templates the user picks from. Each has its own discovery and retrieval methods: `tools/list` and `tools/call`, `resources/list` and `resources/read`, `prompts/list` and `prompts/get`.
+
+The heart of the July 2026 revision is making the protocol stateless. Every request carries its protocol version and client capabilities in `_meta`, so a server never needs to remember anything from a previous round on the same connection. The old `initialize` handshake gave way to `server/discover`, now mandatory, which a client may call before anything else to learn the versions and capabilities a server supports. The result is usually cacheable.
+
+The same revision deprecated a batch of features. Roots became directories or files passed through tool parameters and resource URIs, sampling became "call the model provider's API directly," and protocol-level logging became "write to stderr or use OpenTelemetry." All three existed to widen MCP's coverage. In practice the benefit was thin while the cost was a larger surface every server had to implement. Contraction is itself a signal about what the protocol has decided it is for.
+
+The extension mechanism is the other part worth reading closely. Tasks supports long-running operations by returning a durable handle a client can poll. MCP Apps renders charts, forms, and video players inline in a conversation. Extensions only take effect when both sides declare them: servers in the `server/discover` result, clients in each request's `_meta`. Undeclared means nonexistent, which is exactly why extensions can evolve faster than the core.
+
+## 3. One capability, three delivery methods
+
+Getting a backend capability into an agent's hands leaves three routes: ship it as a library, as a command-line tool, or as an MCP server. Each binds to something different, and each discovers, transports, and authenticates in its own way, which is why comparing them without separating those axes produces bad conclusions. The diagram gives the shape and the table gives the details, before the sections after this one take them apart.
+
+![Three ways to expose the same capability](/img/cli-mcp-three-ways-en.png)
+
+| Dimension | Library | CLI | MCP |
+|---|---|---|---|
+| Caller | your own code | people and agents | any host |
+| Discovery | import statement | `--help` text | `tools/list` |
+| Transport | in-process call | standard I/O | stdio or Streamable HTTP |
+| Auth | none, caller's problem | local credential file | OAuth 2.1 |
+| Works remotely | no | no | yes |
+| Composition | code | pipes | model orchestration |
+
+Each binds to something different. A library binds to a language, so a new language means a rewrite. A CLI binds to a machine, and only serves the machine it is installed on. MCP binds to a protocol, so service and caller can sit on opposite sides of a network.
+
+There is an economics question buried here that gets skipped. Libraries produce an M×N problem: M callers against N capabilities means M×N adapters. MCP collapses that to M+N, since each capability implements the protocol once and each host implements a client once. CLI takes a third route. It does not solve M×N at all; it leans on a public standard that has existed for fifty years, because every machine has a shell and every language can produce an executable.
+
+## 4. Six constraints for a CLI an agent can use correctly
+
+The gap between a CLI a person can use and one an agent uses correctly comes down to six things. A person fills gaps with context an agent does not have, and all an agent gets is the bytes sitting in stdout.
+
+First, make machine-readable output the default and require an explicit flag for human output. Human reading habits and parser requirements run opposite: people want alignment, color, grouping, and parsers want a stable structure. Emit a small JSON envelope by default and put human formatting behind `-o text`. Get that direction backwards and every downstream tool ends up held together with regular expressions. I once maintained a build script that mixed a progress bar into stdout alongside the artifact list, which read well to a person and forced the agent consuming it to strip dozens of leading lines before every parse, until a `--json` flag let us delete all of that regex.
+
+Second, layer the exit codes. Zero for success is uncontested; all the argument is over how to split failure. Using 1 for everything is the path of least resistance, and the price is that an agent receiving 1 has no idea what happened. The table below is enough in practice.
+
+| Code | Type | Meaning |
+|---|---|---|
+| 0 | success | nothing to handle |
+| 1 | business | server refused; retrying will not help |
+| 2 | validation | bad arguments; change them |
+| 3 | auth | not logged in or credentials expired; re-authorize |
+| 4 | network | timeout or unreachable; safe to retry |
+| 5 | internal | the tool itself broke; file a bug |
+
+The value is in the retry policy. An agent seeing 3 walks through the login flow, seeing 4 backs off and retries, seeing 1 stops and reports the reason to a human. Give it nothing but 1 and it retries blindly, turning one bad argument into a string of timeouts.
+
+Third, attach a cause to the error. A human-readable sentence is not enough. A `type` plus a `hint` tells the agent what to do next.
+
+```json
+{
+  "type": "auth",
+  "message": "access_token has expired",
+  "hint": "run `orderctl login` first"
+}
+```
+
+Fourth, anything that mutates production data needs `--dry-run`. The semantics are: run argument parsing, authentication, signing, and URL assembly to completion, then print the request that would have been sent without sending it. Agents use this for two-phase execution, previewing first, handing the key arguments to a user for confirmation, then sending the same request without the flag.
+
+```bash
+$ orderctl refund --order 20261205001 --amount 29.90 --dry-run
+{"ok":true,"dry_run":true,"data":{"method":"POST",
+ "url":"https://pay.internal/v1/refunds",
+ "body":{"order_id":"20261205001","amount":2990}}}
+$ echo $?
+0
+```
+
+Fifth, be idempotent or expose an explicit idempotency key. Agents retry with less caution than people do, and a brief network hiccup is enough to trigger a resend. Refunds, orders, and message sends either need to be idempotent by construction or need an `--idempotency-key` flag so the caller decides the deduplication boundary. The hard case is the response that times out after the server already succeeded, which looks like a failure from the agent's side, becomes a second refund after the retry, and surfaces at reconciliation.
+
+Sixth, package the manual with the program. `--help` is written for people, one line per item with field descriptions crammed together. What an agent needs is documentation it can read as a whole: which subcommand fits which situation, what constraints hold between arguments, how to recover from a failure. Ship that as `SKILL.md` files inside the package, list them through a `skills` subcommand, and print the one that matches on demand. That produces a progressive disclosure path where the agent reads the index, judges relevance, and then loads a single document.
+
+None of the six needs protocol support; they all live in the program's input and output design. Once they are in place the CLI goes from an opaque box to an interface an agent can plan around. The reverse holds too: a tool that skips them can be functionally perfect and still fail constantly in an agent's hands, with nothing in the output to explain why.
+
+## 5. What a minimal MCP server looks like
+
+Deliver the same capability over MCP and the code is not large either. With the official TypeScript SDK, a server exposing a single tool runs about thirty lines including imports and blank lines, and the business logic is one call to a function that already exists.
+
+```ts
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { z } from 'zod';
+
+const server = new McpServer({ name: 'order-service', version: '0.1.0' });
+
+server.registerTool(
+  'refund_order',
+  {
+    title: 'Issue a refund',
+    description: 'Issue a full or partial refund for an order; amount is in cents',
+    inputSchema: {
+      // Order IDs are int64 in the backend and exceed JS safe integers, so pass them as strings
+      orderId: z.string().regex(/^\d+$/).describe('Order ID, digits only'),
+      amountCents: z.number().int().positive().describe('Refund amount in cents'),
+    },
+  },
+  async ({ orderId, amountCents }) => {
+    const r = await pay.refund(orderId, amountCents, {
+      idempotencyKey: `refund-${orderId}`,
+    });
+    return {
+      content: [{ type: 'text', text: `Refund submitted: ${r.refundId}` }],
+      structuredContent: r,
+    };
+  }
+);
+
+await server.connect(new StdioServerTransport());
+```
+
+Two details are worth pointing out. `registerTool` is the current spelling; the older `server.tool(...)` is marked deprecated in 1.x, so code copied from older tutorials still runs and still warns, which is how I found out when I first followed the official quickstart. The return value carries `content` as text for humans and for the model, and `structuredContent` as the structured result validated against `outputSchema`. Provide both and let the client take what it needs.
+
+For a host to find the server at all, the project root needs an `.mcp.json` naming the command to start it. When the host loads that config, it runs the command.
+
+```json
+{
+  "mcpServers": {
+    "order-service": {
+      "command": "node",
+      "args": ["dist/order-server.js"]
+    }
+  }
+}
+```
+
+Three lines of actual information, and they put stdio transport on the ground: `command` plus `args` is one spawn, and what the host does is indistinguishable from a shell running a command.
+
+In production, a single call looks like this on the wire. The client starts with discovery to learn the versions and capabilities the server supports, and every later request carries the same `_meta`, because the protocol is stateless and the server will not remember anything on your behalf.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "server/discover",
+  "params": {
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": { "name": "example-client", "version": "1.0.0" },
+      "io.modelcontextprotocol/clientCapabilities": { "elicitation": {} }
+    }
+  }
+}
+```
+
+Those three fields in `_meta` are the cost and the payoff of statelessness. The cost is a few dozen bytes repeated on every request. The payoff is that a server holds no connection-level state, so one process serves any number of clients and load balancing and horizontal scaling return to being ordinary web service problems. Discovery is followed by the actual call, `tools/call`, with arguments matching `inputSchema`.
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/call",
+  "params": {
+    "name": "refund_order",
+    "arguments": { "orderId": "20261205001", "amountCents": 2990 },
+    "_meta": { "io.modelcontextprotocol/protocolVersion": "2026-07-28" }
+  }
+}
+```
+
+This is far more verbose than one shell command, and it buys something a CLI cannot offer: the caller never needs to know which machine the service runs on. Start the same server with `StdioServerTransport` and it is a local child process. Swap in `StreamableHTTPServerTransport` and it is a remote service. Tool definitions and call semantics do not change by a single character.
+
+## 6. stdio transport is just starting a child process
+
+The ability to swap in a remote transport without touching a line of code comes from something plainer than it sounds. The spec lists stdio as one of two transports, which reads as though local use needs an implementation of its own. That was my reading too, until the SDK source showed it spawning a child process along the same path a shell takes.
+
+![stdio transport: the client starts a child process, exactly as a shell starts a command](/img/cli-mcp-same-process-en.png)
+
+The stdio transport forks a child process, writes JSON-RPC frames to its stdin, and reads them back from its stdout. A shell executing a command forks a child process, puts arguments in argv, and reads results from stdout. Beyond what flows through the streams, the two are identical at the operating system level, down to how the process lifecycle is managed.
+
+The specification has one sentence that draws the boundary cleanly: local MCP servers using the STDIO transport typically serve a single MCP client, while remote servers using Streamable HTTP typically serve many. The first half confirms the observation above. The second half marks out the territory MCP actually owns.
+
+Three conclusions follow. First, locally, MCP and CLI are equivalent in capability, so the choice is an engineering preference rather than a functional one. Second, MCP's protocol overhead is pure expenditure in the local case, since a local server does nothing a CLI could not do while skipping a JSON-RPC layer. Third, everywhere MCP is genuinely irreplaceable is remote: a cloud agent has no shell, an agent in a browser has no filesystem, and a process on mobile does not even have permission to fork.
+
+## 7. How much context tool definitions consume
+
+On cost, the two sides have the problem pointing in opposite directions. MCP's structure requires tool definitions to be injected whole at session start: the client calls `tools/list` to get every tool's name, description, and input schema, and all of it has to reach the context for the model to know what is available.
+
+![Load everything versus load on demand](/img/cli-mcp-token-economics-en.png)
+
+With a handful of tools this is fine. With many it becomes a fixed tax. GitHub's MCP server exposes 43 tools averaging 4,026 tokens of description each, which puts roughly 173,000 tokens of tool listing into context, carried again on every turn.
+
+Two public figures are more dramatic still. ScaleKit's testing put the cost of the same operation over MCP at 17 times the CLI cost. Perplexity's CTO said MCP consumed as much as 72 percent of their context window. Both describe the same phenomenon: once tool count grows, full injection stops being affordable.
+
+MCP has two answers. Tool Search splits tool selection into two stages, retrieving matching tools from the user's intent and sending only those into context, which the official numbers put at over 85 percent fewer tokens with no drop in selection accuracy. Programmatic tool calling goes further, exposing MCP servers as code APIs so the agent writes code to call them and intermediate results never enter context. I covered both in [Is MCP Dying?](/2026/04/03/076_mcp-future-perspective/) and will not repeat the argument here.
+
+CLI does not have this problem, or has it in a different shape. `--help` is optional, not obligatory. An agent reads it when it does not know which subcommand exists, and reads it again if it forgets, so the cost is per use rather than per session. `SKILL.md` runs on the same logic: names and descriptions in the index are light, and the body is printed only when needed.
+
+One comparison gives the scale. Take the same "create an order" capability. Over MCP it needs a schema in context first, fields plus types plus constraints plus descriptions, several hundred tokens at minimum and more as fields accumulate. Over CLI it is `orderctl create --help`, returning a hundred words of usage, read once and used once. Both are rough estimates, but the order-of-magnitude gap is not in doubt.
+
+## 8. Discovery is converging
+
+Read the last two sections and the obvious conclusion is that this is a cost difference and each side optimizes independently. That was my reading too, until I went through the July 2026 revision and found both sides changing the same thing. Discovery says more about where this is going than any of the cost numbers.
+
+![Two discovery paths converging on one file](/img/cli-mcp-skill-convergence-en.png)
+
+In the July 2026 revision, skills became an official MCP extension under `io.modelcontextprotocol/skills`, with SEP-2640 reaching Final. It defines two methods: `skills/list` for available skills and `skills/get` for metadata, with the skill body retrieved through `resources/read`. A skill itself is a directory holding a `SKILL.md` and optional supporting files, following the Agent Skills specification.
+
+The significance is in the carrier. When the CLI side embedded `SKILL.md`, it used the filesystem. MCP introduces the same concept through the resource primitive. The directory layout matches, the `name` and `description` frontmatter matches, and so does the loading order: read the index, judge relevance, load the body. They separate only at that last step, where MCP routes the read through the host's skill-loading path and may require user approval, while a CLI has no such gate and simply reads the file.
+
+Tool discovery gets the same answer from both forms, differing only in delivery: CLI reads from a local file, MCP reads through `resources/read`. The convergence is not a coincidence. Once tools multiply, full injection must fail, and the remaining options are retrieval-style disclosure and document-style disclosure. Retrieval-style is the Tool Search route, filtering by index and similarity. Document-style is the `SKILL.md` route, relying on the model to judge which document to read. Both end up needing the same two-stage structure of browsing an index and then reading a body, and that structure is precisely `skills/list` plus `skills/get`. The carrier can change; the loading order cannot.
+
+## 9. Where each one cannot reach
+
+Both forms have hard limits, and they sit in opposite directions. CLI cannot reach the cloud: a cloud agent runs in a container with no user shell, no user credential files, and no user network. Stuffing a CLI into a container to make it work means replicating the user's machine up there, and then credential sync, environment variables, and file paths all need reworking at a cost higher than exposing an HTTP endpoint directly.
+
+MCP cannot reach high-frequency mechanical work. One `tools/call` involves model judgment, argument generation, and result write-back, each a complete inference round trip. A task needing thousands of iterations, such as renaming a hundred thousand records or running multiple filtering passes over logs, becomes unaffordable over MCP. That work is one pipeline away with a CLI, and the intermediate results never enter context at all.
+
+The gray area in between is expanding. MCP's programmatic tool calling lets agents write batched code, effectively moving loops out of inference. CLI output grows more standard as `--json` becomes the norm and error structures grow regular, effectively moving toward a structured protocol. Each is learning the other's strengths.
+
+When choosing, I ask three questions. Does this capability need to be called from the cloud? If yes, use MCP, otherwise keep going. Is it used a few times a day or a few thousand times an hour? High frequency means CLI. Will teams who know nothing about your code integrate against it? If so, put MCP and its protocol on the table, and if it is only for your own people, a well-designed CLI is the cheapest correct answer. My own projects keep both, with local tooling entirely on CLI and only the externally exposed capabilities wrapped as MCP servers.
+
+CLI wins on the economics of a single call; MCP wins on the availability of an interface. The first leans on a process contract unchanged in fifty years, the second on writing version, capability, discovery, and authorization into the message itself. They will coexist for a long time, because their optimization targets were never the same to begin with.
