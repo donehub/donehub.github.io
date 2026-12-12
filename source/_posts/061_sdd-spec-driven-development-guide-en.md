@@ -32,6 +32,8 @@ The evolution of software development methodologies has followed a consistent di
 | BDD | Behavior | Describe system behavior in natural language, derive tests and code |
 | SDD | Specification | Write a complete specification, let AI generate code from it |
 
+![The starting point of four methodologies, each pushed one step earlier: traditional development begins at coding, SDD begins at the specification](/img/sdd-gate-shift-en.png)
+
 ## Why SDD Didn't Catch On Before
 
 SDD's core premise—writing specifications before code—sounds logical. Three practical obstacles kept it from gaining adoption.
@@ -72,19 +74,15 @@ The clarification process itself is defining the problem. A surprising number of
 
 ## Specification File Structure
 
-A complete SDD specification typically has four parts. Using OpenSpec as an example, a change lives in a directory like this:
+The two tools lay out directories very differently, which is confusing at first. spec-kit organizes by feature, one numbered directory per feature. OpenSpec separates long-lived specs from short-lived changes: the main specs record how the system works today, and change specs record only what this change alters.
 
-```
-openspec/changes/add-dark-mode/
-├── proposal.md          # Why this change, what's the impact
-├── specs/
-│   ├── requirements.md  # Functional requirements detail
-│   └── scenarios.md     # Usage scenarios
-├── design.md            # Technical approach: how to implement
-└── tasks.md             # Task list: broken into steps
-```
+![Directory layout side by side: spec-kit keeps one numbered folder per feature, OpenSpec separates the main specs from each change](/img/sdd-spec-layout-en.png)
 
-The proposal answers why and what impact. The specs answer what features and what scenarios. The design answers the technical implementation approach. Tasks break execution into traceable steps.
+On the spec-kit side, spec.md, plan.md, and tasks.md are the backbone and get written for every feature. research.md and data-model.md appear only when there is a technical choice to research or entities to model, contracts/ only when there are external interfaces, and quickstart.md and checklists/ are optional. The number prefix is assigned automatically, and a git branch of the same name is created with it.
+
+On the OpenSpec side, `specs/` is the authoritative description of current behavior and `changes/` holds work in flight. A change spec holds only the difference, never a restatement of the main spec, and marks the operation with four fixed sections: `## ADDED Requirements`, `## MODIFIED Requirements`, `## REMOVED Requirements`, and `## RENAMED Requirements`. Modified and removed entries must state the reason and the migration path, or the reasoning is lost at archive time. Every requirement carries at least one scenario written as `#### Scenario:` with WHEN/THEN, because the archive step parses exactly that structure when merging the delta into the main spec.
+
+Archiving is OpenSpec's most distinctive piece of design. When the work is done you run `/opsx:archive`, the change directory moves to `changes/archive/`, and the delta merges into `openspec/specs/`, so the main spec always equals the system's real behavior. spec-kit has no such layer: its `specs/001-add-dark-mode/` stays where it is, and history lives in git branches and directory numbers.
 
 ## How SDD Relates to TDD and BDD
 
@@ -96,6 +94,8 @@ SDD doesn't replace TDD and BDD; it adds a specification layer on top. SDD defin
 | BDD | Behavior | What behaviors the system should have |
 | TDD | Tests | How to verify correctness |
 | Implementation | Code | AI generates under the above three constraints |
+
+![Four layers constraining downward: the spec sets what to build, behavior sets how it should act, tests set how to verify, and code is generated under all three](/img/sdd-constraint-layers-en.png)
 
 ## Workflow With and Without SDD
 
@@ -123,6 +123,8 @@ You: Confirms everything looks good, executes /opsx:apply
 AI: Implements everything per spec in one shot
 ```
 
+![Without SDD the requirement bounces through six rounds and every edit forces a rerun; with SDD the spec is aligned once and implementation runs once](/img/sdd-with-without-en.png)
+
 ## Supported Code Agents
 
 | Code Agent | spec-kit Support | OpenSpec Support |
@@ -145,39 +147,46 @@ The workflows described above assume the developer knows what to build. Real wor
 
 Rework and delays on many projects trace back to these same root causes: misunderstanding requirements leads to building the wrong thing, unclear boundaries cause scope creep, and insufficient exploration of technical options leads to wrong architectural choices. SDD's clarification mode pushes these problems upstream, solving them before any code gets written.
 
-### spec-kit's Clarification Flow
+Both tools ship clarification, but they place it differently. spec-kit makes it a formal step inside the workflow, aimed at patching holes in the spec. OpenSpec makes it an open-ended phase before the workflow, aimed at deciding whether and what to build.
 
-Using the `/speckit.clarify` command, AI walks through progressive questions to nail down requirement boundaries:
+### spec-kit's clarify: Patching the Spec
+
+`/speckit.clarify` must run after `/speckit.specify`, because what it reads is the spec.md that was just generated. It starts by scanning the spec against a fixed taxonomy covering functional scope, data model, interaction flow, non-functional targets, external dependencies, edge cases, and terminology consistency, marking each area as clear, partial, or missing, then ranking questions by impact and uncertainty.
+
+The questioning phase has three hard rules: one question at a time, five at most for the whole session, and each question either offers two to five mutually exclusive options or demands an answer of five words or fewer. Each option set carries a recommended pick with a one-line reason, and replying `yes` accepts it.
 
 ```
-You: /speckit.clarify "I want to add a comment feature to my blog"
+You: /speckit.clarify
 
-AI: Let me help you clarify this requirement...
-    Q1: Do comments require login to post?
-    You: Yes, login required
+AI: Scan complete. Six gaps found, top five selected by impact.
 
-    Q2: Can comments reply to other comments? (nested threads)
-    You: Yes, up to 3 levels of nesting
+    Q1 Do comments require login to post?
 
-    Q3: Can comments be edited or deleted after posting?
-    You: Editable within 5 minutes of posting, users can delete their own
+    **Recommended: A** Blog comment sections attract spam; requiring login is the cheapest first gate
 
-    Q4: Do comments need moderation? Or display immediately?
-    You: Need moderation, admin approves before display
+    | Option | Description |
+    |--------|-------------|
+    | A | Login required to post |
+    | B | Guests can post, rate-limited by IP |
+    | C | Anonymous posting with a captcha |
 
-    AI: Good, let me compile the clarified requirements...
+    Reply with the option letter, say yes to accept the recommendation, or give your own short answer
 
-    [generates clarification.md]
-    ✓ Problem boundaries defined
-    ✓ Key decisions recorded
-    ✓ Ready for specification phase
+You: A
 
-You: /speckit.spec blog-comment-system
+AI: Recorded. The login requirement is written into the user scenarios and acceptance criteria in spec.md.
+    Q2 Do comments support replies to other comments (nested threads)?
+
+    Reply with the option letter, or say yes to accept...
 ```
 
-### OpenSpec's Exploration Flow
+Answers never land in a separate clarification file. They are written back into spec.md: terminology answers normalize wording throughout, data answers extend the data model, and vague adjectives become measurable targets. Each answer is saved immediately, so an interrupted session loses nothing. When the run ends, spec.md carries a `## Clarifications` section recording the questions and answers, and the affected sections have already been rewritten in place, so a reader never has to jump between files.
 
-Using the `/opsx:explore` command, AI helps scope the problem, diagnose causes, and explore solutions:
+If dimensions remain unresolved after five questions, the report marks them Deferred and hands them to `/speckit.plan`. The cap is deliberate: clarification exists to stop the work drifting in the wrong direction, not to lock down every detail before design starts.
+
+### OpenSpec's explore: Thinking Before Building
+
+`/opsx:explore` produces no formal specification; it opens a free-form conversation. You can have it read the code to establish the current state, list competing approaches, or sketch a data model. Once the picture is clear you decide whether to open a change at all, and how many, without being forced to scaffold documents for a question that isn't settled yet.
 
 ```
 You: /opsx:explore "Users complain search is too slow, want to optimize"
@@ -212,12 +221,8 @@ AI: Let me analyze the problem first...
 
     You: Let's go with A + C
 
-    AI: Got it, generating exploration record...
-
-    [generates openspec/explorations/search-optimization/]
-    ✓ exploration.md — Problem analysis + solution comparison
-    ✓ decision.md — Final choice + reasoning
-    ✓ Ready for /opsx:propose phase
+    AI: Noted. When you're ready to build, run /opsx:new search-optimization
+        and I'll carry these decisions into the proposal.
 ```
 
 ## Installation
@@ -261,15 +266,47 @@ openspec init
 
 ## Hands-On: Adding Dark Mode to a Blog
 
-### spec-kit Full Workflow
+The same requirement plays out very differently on the two tools. spec-kit splits it into nine commands, each producing one or two documents, with a checkpoint at every step. OpenSpec lists more commands, but only four or five form the main path, and the documents in between are generated back to back. Here is the dark mode requirement run through both.
 
-Step one: define project principles. Run `/speckit.constitution` in Claude Code to set code style, test coverage, and documentation requirements. AI generates `.speckit/constitution.md`.
+### spec-kit's Nine Commands
 
-Step two: create feature specification. Run `/speckit.spec add-dark-mode` with requirement points: support light, dark, and system-follow modes; preference stored in localStorage; toggle button on the right side of the navbar; smooth transition animation on switch. AI generates `.speckit/features/add-dark-mode/spec.md`.
+The list first, and note that not every command is required.
 
-Step three: generate implementation plan. Run `/speckit.plan add-dark-mode`. AI produces a plan file covering technology choices, file change list, and implementation steps.
+| Command | Purpose | When to Use | Output |
+|---------|---------|-------------|--------|
+| `/speckit.constitution` | Define the project constitution: stack, conventions, testing rules | Once per project | `.specify/memory/constitution.md` |
+| `/speckit.specify` | Turn a paragraph into a feature spec | Once per feature | `specs/001-xxx/spec.md` |
+| `/speckit.clarify` | Find gaps in the spec and ask about them | After the spec exists | Answers written back into `spec.md` |
+| `/speckit.checklist` | Generate requirement quality checklists | For complex requirements | `checklists/*.md` |
+| `/speckit.plan` | Settle the technical approach and do the research | After the spec is confirmed | `plan.md`, `research.md`, `data-model.md`, `contracts/` |
+| `/speckit.tasks` | Break work into dependency-ordered tasks | After the plan is confirmed | `tasks.md` |
+| `/speckit.analyze` | Read-only consistency check across the three documents | Before implementation | A report; no files change |
+| `/speckit.implement` | Execute tasks and write code | After the check passes | Code, tasks ticked off |
+| `/speckit.taskstoissues` | Convert tasks into GitHub issues | For team work | A batch of issues |
 
-Step four: break down tasks. Run `/speckit.tasks add-dark-mode`. AI generates a task list:
+![The nine spec-kit commands arranged in three phases, with dashed borders for optional steps and coral marking the two quality gates](/img/speckit-nine-commands-en.png)
+
+Step one, set the ground rules. Run `/speckit.constitution` and spell out the stack, code style, test coverage target, and documentation requirements. The content goes into `.specify/memory/constitution.md` and is read as a constraint every time a plan or task list is generated; the plan also carries a Constitution Check section that walks through it point by point. One run per project is enough, and you re-run it when the rules change.
+
+Step two, write the spec. Run `/speckit.specify` with the requirement:
+
+```
+You: /speckit.specify Add dark mode to the blog, supporting light, dark, and
+     system-follow modes, storing the preference in localStorage, placing the
+     toggle on the right side of the navbar, with a smooth transition
+
+AI: Created branch 001-add-dark-mode
+    ✓ specs/001-add-dark-mode/spec.md
+      3 user stories, 8 functional requirements, 4 acceptance criteria
+```
+
+Describe only what, never how. Names like React Context or CSS variables have no place in spec.md; they belong to the plan step. Letting them in early locks the implementation before the options have been weighed and hollows out the spec.
+
+Step three, clarify. Run `/speckit.clarify`, and AI scans for gaps and asks about them one at a time, as covered in the previous section. Dark mode typically triggers questions about whether system-follow survives a manual override, how to prevent a flash of the wrong theme on first paint, and what to do with third-party components that never adapted.
+
+Step four, technical plan. Run `/speckit.plan`. AI writes plan.md, does the research and records conclusions in research.md, and models the entities in data-model.md. plan.md covers the technical choice (CSS variables or styled-components), the list of files to touch, and the phases of implementation.
+
+Step five, break down tasks. Run `/speckit.tasks`, and the resulting list looks roughly like this:
 
 ```markdown
 ## Tasks
@@ -293,27 +330,44 @@ Step four: break down tasks. Run `/speckit.tasks add-dark-mode`. AI generates a 
 - [ ] 4.2 ThemeToggle component tests
 ```
 
-Step five: execute implementation. Run `/speckit.implement add-dark-mode`. AI implements code item by item per the task list.
+Step six, consistency check. Run `/speckit.analyze`. It only reads, and looks for three kinds of problems: requirements present in the spec but missing from the task list, implementation details in the plan that never appeared in the spec, and the same concept named two different ways across documents. Tasks derive from the plan and the plan derives from the spec, so details get dropped along the chain, and this step picks them back up.
 
-Step six: verify and review. Run `/speckit.verify add-dark-mode`. AI checks each task for completion, verifies code matches the spec, and confirms tests pass.
+Step seven, implement. Run `/speckit.implement`. AI works through the task list, flipping `- [ ]` to `- [x]` as it goes, and stops to ask when it hits a blocker. No feature name argument is needed; the command works off the current branch.
 
-### OpenSpec Full Workflow
+To push the work into GitHub, finish with `/speckit.taskstoissues`, which opens issues in dependency order and saves coordination overhead when several people split the work.
 
-Step one: generate a complete specification in one shot. Run `/opsx:propose` with a description of requirements. AI generates the full spec directory:
+### OpenSpec's Ten Commands
 
-```
-openspec/changes/add-dark-mode/
-├── proposal.md          # Why, which pages are affected
-├── specs/
-│   ├── requirements.md  # Functional requirements detail
-│   └── scenarios.md     # User scenarios
-├── design.md            # Technical approach: React Context + CSS variables
-└── tasks.md             # Implementation task list
-```
+OpenSpec has more commands, but each one does less.
 
-Step two: review and adjust. Open specs/requirements.md, add a requirement: toggle button should display the current mode icon (sun, moon, computer). AI updates the spec files.
+| Command | Purpose | When to Use | Output |
+|---------|---------|-------------|--------|
+| `/opsx:onboard` | Walk through a full cycle on your real project | First contact | Nothing; guided narration |
+| `/opsx:explore` | Talk only, no artifacts, to settle a vague requirement | When the requirement is unclear | Conclusions, optionally saved |
+| `/opsx:new` | Create a change directory, then produce one artifact at a time | The default start | `changes/<name>/` skeleton |
+| `/opsx:continue` | Create the next artifact that is ready | When you want checkpoints | Four artifacts, in order |
+| `/opsx:ff` | Generate all remaining artifacts in one pass | When time is short | The same artifacts, generated at once |
+| `/opsx:propose` | One description in, a complete implementable set out | When the requirement is settled | The full set |
+| `/opsx:apply` | Work through tasks.md, ticking as you go | When coding starts | Code, tasks ticked off |
+| `/opsx:verify` | Check the implementation against specs and tasks | After implementation | A three-dimension report |
+| `/opsx:sync` | Merge the delta specs into the main specs without archiving | When main specs should update first | Updated `openspec/specs/` |
+| `/opsx:archive` | Archive the change and sync the main specs | When the work is done | Moved into `changes/archive/` |
 
-Step three: execute. Run `/opsx:apply`. AI implements tasks one by one:
+![One OpenSpec change end to end: the change reads the main specs first, and archiving merges the delta back into them](/img/openspec-lifecycle-en.png)
+
+`new`, `continue`, `ff`, and `propose` are the four that get confused. The relationship: `new` only creates the directory, `continue` produces one artifact per run, `ff` generates everything remaining at once, and `propose` goes from a single description to an implementable state. Use `new` plus `continue` when you want to review each artifact, and `propose` when you don't.
+
+Step one, initialize. After `openspec init`, the project gains an `openspec/` directory and a set of `/opsx:*` commands. `config.yaml` carries the stack description and any extra rules per artifact, and AI reads it whenever it generates a document.
+
+Step two, decide whether to explore. If the requirement is vague, start with `/opsx:explore`; if it's settled, skip ahead. Dark mode rarely needs exploration.
+
+Step three, open a change. Run `/opsx:new add-dark-mode`, and AI scaffolds the directory and points you at the proposal. Each subsequent `/opsx:continue` produces one artifact, in the order the configured workflow defines: proposal first, then specs and design, then tasks. Tasks depend on the first two, so the order cannot be rearranged.
+
+The proposal covers why the change exists, which capabilities it touches, and what code it affects. Specs add a delta file per capability. Design is written only when the change involves architecture, an external dependency, or a real data model change; a small tweak can skip it.
+
+Step four, review the spec. Open `changes/add-dark-mode/specs/theming/spec.md` and add a requirement under `## MODIFIED Requirements`: the toggle should display the current mode icon. Editing the file directly is enough, and AI reads the edited version on its next pass.
+
+Step five, implement. Run `/opsx:apply`, and AI works through the task list, ticking each item off:
 
 ```text
 AI: Implementing tasks...
@@ -330,7 +384,11 @@ AI: Implementing tasks...
      All tasks complete!
 ```
 
-Step four: archive. Run `/opsx:archive`. AI archives the completed change to the history directory, with spec files updated accordingly.
+Step six, verify. Run `/opsx:verify`. It checks three dimensions: whether every task is complete, whether every requirement in the specs has a matching implementation, and whether the documents and the code contradict each other. The result is a report that points at specific files and lines.
+
+Step seven, archive. Run `/opsx:archive`, and the change directory moves to `changes/archive/2025-12-28-add-dark-mode/` while the delta merges into `openspec/specs/theming/spec.md`. It lists the adds, edits, and removals for confirmation first, and if the main spec has been changed elsewhere it diffs them before deciding how to merge.
+
+Running the same change through both tools makes the difference obvious. spec-kit has you stop and look at every step, at the cost of more commands and more documents. OpenSpec has you focus on the proposal and the specs, at the cost of an opaque middle: you have to open files afterwards to see what AI actually wrote.
 
 ## Choosing Between spec-kit and OpenSpec
 
@@ -339,7 +397,7 @@ Step four: archive. Run `/opsx:archive`. AI archives the completed change to the
 | Creator | GitHub (official) | Fission AI (startup) |
 | Style | Engineering-focused, rigorous | Flexible, fast |
 | Installation | Python + uv | Node.js + npm |
-| Workflow | Step-by-step (6 commands) | One-shot generate + apply |
+| Workflow | Step-by-step, nine commands used as needed | Four or five actions on the main path, documents generated back to back |
 | Extensibility | 40+ official extensions | Configuration-based customization |
 | Best For | Large projects, team collaboration | Personal projects, rapid iteration |
 | Learning Curve | Steeper (more concepts) | Flatter (quick to pick up) |

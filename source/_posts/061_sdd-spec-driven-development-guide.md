@@ -30,6 +30,8 @@ SDD 这个概念早在 2010 年前后就有人提过，但始终不温不火。�
 | BDD | 行为描述 | 用自然语言描述系统行为，再推导测试和代码 |
 | SDD | 规格 | 先写完整规格，让 AI 按规格生成代码 |
 
+![四种方法论的起点逐级前移，传统开发从编码起步，SDD 把起点挪到了规格这一层](/img/sdd-gate-shift.png)
+
 ## SDD 过去不火的原因
 
 SDD 的核心思想是先写规格再写代码，逻辑上很合理，但过去有三个实际障碍阻碍了它的普及。
@@ -70,19 +72,15 @@ SDD 的工作方式是先用结构化规格精确描述要做什么，再让 AI 
 
 ## 规格的文件结构
 
-一个完整的 SDD 规格通常包含四个部分。以 OpenSpec 为例，一个变更的目录结构如下：
+两个工具的目录布局差别很大，一开始容易看晕。spec-kit 以功能为单位，一个功能一个编号目录；OpenSpec 把长期规格和短期变更分开，长期规格记录系统现在怎么工作，变更规格只记录这次要改什么。
 
-```
-openspec/changes/add-dark-mode/
-├── proposal.md          # 为什么做这个改动，影响范围是什么
-├── specs/
-│   ├── requirements.md  # 功能需求详情
-│   └── scenarios.md     # 使用场景
-├── design.md            # 技术方案：怎么实现
-└── tasks.md             # 任务清单：分几步完成
-```
+![两个工具的目录布局对比：spec-kit 一个功能一个编号目录，OpenSpec 把主规格和变更分开放](/img/sdd-spec-layout.png)
 
-proposal 回答为什么做和做了影响什么，specs 回答具体要什么功能和使用场景，design 回答技术实现方案，tasks 把实施拆成可追踪的步骤。
+spec-kit 这边，spec.md、plan.md、tasks.md 是主干，每个功能都必须写。research.md 和 data-model.md 只在有技术选型、有实体建模时才生成，contracts/ 只在有对外接口时才生成，quickstart.md 和 checklists/ 属于可选产物。目录名前缀是自动分配的编号，同时会建一个同名分支。
+
+OpenSpec 这边，`specs/` 是系统当前行为的权威描述，`changes/` 是正在进行的变更。变更规格只写差异，不重复主规格里已有的内容，用四个固定小节区分动作：`## ADDED Requirements` 表示新增，`## MODIFIED Requirements` 表示修改，`## REMOVED Requirements` 表示删除，`## RENAMED Requirements` 表示改名。改和删都必须写清原因和迁移方式，否则归档时历史决策就丢了。每条需求下面挂场景，格式固定成 `#### Scenario:` 加 WHEN/THEN，因为归档时工具要按这个结构把差异合并进主规格。
+
+归档是 OpenSpec 最有辨识度的设计。变更做完执行 `/opsx:archive`，变更目录整体移到 `changes/archive/`，同时把 delta 合并进 `openspec/specs/`，主规格始终等于系统当前的真实行为。spec-kit 没有这层机制，它的 `specs/001-add-dark-mode/` 做完就留在原地，历史靠 git 分支和目录编号管理。
 
 ## SDD 与 TDD、BDD 的关系
 
@@ -94,6 +92,8 @@ SDD 不是替代 TDD 和 BDD，而是在它们之上增加了一层规格约束�
 | BDD | 行为 | 系统应该有什么行为 |
 | TDD | 测试 | 怎么验证正确性 |
 | 实现 | 代码 | AI 在上述三层约束下生成 |
+
+![四层约束自上而下收紧，规格定要做什么，行为定应该怎样，测试定怎么验证，代码在三层约束下生成](/img/sdd-constraint-layers.png)
 
 ## 有 SDD 和没有 SDD 的工作流对比
 
@@ -121,6 +121,8 @@ AI：更新规格
 AI：按规格一次性实现
 ```
 
+![没有 SDD 时需求要来回六轮，每次改动都要重跑；有 SDD 时先对齐规格再一次实现](/img/sdd-with-without.png)
+
 ## 支持的 Code Agent
 
 | Code Agent | spec-kit 支持 | OpenSpec 支持 |
@@ -143,39 +145,46 @@ AI：按规格一次性实现
 
 很多项目的返工和延期根因都在这里：需求理解偏差导致做出来的东西不是想要的，边界没定清楚导致范围不断膨胀，技术路线没探索充分导致方案选错。SDD 的澄清模式帮你把这些问题前置到编码之前解决。
 
-### spec-kit 的澄清流程
+两个工具都内置了澄清能力，只是安放的位置不同。spec-kit 把澄清做成流程里的一个正式步骤，专门补规格的漏洞；OpenSpec 把它做成流程之外的开放环节，重点是想清楚要不要做、做哪几件事。
 
-使用 `/speckit.clarify` 命令，AI 通过逐步提问帮你明确需求边界：
+### spec-kit 的 clarify：给规格打补丁
+
+`/speckit.clarify` 必须跑在 `/speckit.specify` 之后，因为它读的对象就是刚生成的那份 spec.md。运行后 AI 先按一张固定检查表扫一遍规格，覆盖功能边界、数据模型、交互流程、非功能指标、外部依赖、异常处理、术语一致性这些维度，逐项标出清晰程度，再按影响力和不确定性排出问题队列。
+
+提问阶段有三条硬约束：一次只问一个，全程最多五个，每个问题要么给两到五个互斥选项，要么要求用五个词以内回答。选项会带一个推荐项和推荐理由，回复 `yes` 就是采纳推荐，能省掉不少纠结时间。
 
 ```
-你：/speckit.clarify "我想给博客加个评论功能"
+你：/speckit.clarify
 
-AI：让我帮你澄清一下这个需求...
-    Q1: 评论需要登录才能发吗？
-    你：是的，必须登录
+AI：扫描完成，发现 6 处待澄清，按影响力选出前 5 个。
 
-    Q2: 评论支持回复别人的评论吗？（楼中楼）
-    你：支持，最多嵌套 3 层
+    Q1 评论是否需要登录才能发表？
 
-    Q3: 评论发出去能编辑或删除吗？
-    你：发出去 5 分钟内可以编辑，用户自己发的可以删除
+    **推荐：A** 博客评论区是垃圾信息的重灾区，强制登录是成本最低的第一道门槛
 
-    Q4: 评论需要审核吗？还是直接显示？
-    你：需要审核，管理员后台审核后才显示
+    | 选项 | 说明 |
+    |------|------|
+    | A | 必须登录才能发表 |
+    | B | 游客可发表，按 IP 限流 |
+    | C | 匿名发表但需验证码 |
 
-    AI：好的，我来整理一下澄清后的需求...
+    回复选项字母，或说 yes 采纳推荐，或给出自己的简短答案
 
-    [生成 clarification.md]
-    ✓ 问题边界已明确
-    ✓ 关键决策已记录
-    ✓ 可以进入规格编写阶段
+你：A
 
-你：/speckit.spec blog-comment-system
+AI：已记录。登录要求已写入 spec.md 的用户场景和验收标准。
+    Q2 评论是否支持回复他人评论（楼中楼）？
+
+    回复选项字母，或说 yes 采纳推荐...
 ```
 
-### OpenSpec 的探索流程
+答案不会单独存成一个澄清文件，而是直接改进 spec.md：术语类的答案统一全文用词，数据类的答案补进数据模型，模糊形容词换成可度量的指标。每答完一个就立刻写盘，中途断掉也不会丢。跑完之后 spec.md 里会留下一个 `## Clarifications` 小节记录问答历史，同时相关章节已经被就地改写，读规格的人不需要在多个文件之间跳来跳去。
 
-使用 `/opsx:explore` 命令，AI 先帮你定位问题范围、排查原因、探索方案：
+五个问题问完还有没覆盖到的维度，报告里会标成 Deferred，交给 `/speckit.plan` 阶段处理。这个上限是刻意的，澄清的目的是防止大方向跑偏，不是把所有细节都在规格阶段定死。
+
+### OpenSpec 的 explore：动手之前先想明白
+
+`/opsx:explore` 不产出正式规格，开的是一段自由对话。你可以让它先翻代码看清现状，也可以让它列几种方案比一比，还可以画个草图讨论数据结构。想清楚之后再决定要不要开变更、开几个变更，不必为一个还没想明白的问题先建一堆文档。
 
 ```
 你：/opsx:explore "用户反馈搜索太慢，想优化一下"
@@ -210,12 +219,8 @@ AI：让我先帮你分析问题...
 
     你：就用 A + C 组合方案
 
-    AI：好的，我来生成探索记录...
-
-    [生成 openspec/explorations/search-optimization/]
-    ✓ exploration.md — 问题分析 + 方案对比
-    ✓ decision.md — 最终选择的方案 + 原因
-    ✓ 可以进入 /opsx:propose 阶段
+    AI：结论先记在这儿。要动手了就跑 /opsx:new search-optimization，
+        我会把上面这几个决定带进 proposal。
 ```
 
 ## 安装步骤
@@ -259,15 +264,46 @@ openspec init
 
 ## 实战示例：为博客添加深色模式
 
-### spec-kit 完整流程
+同一个需求，两个工具的走法完全不同。spec-kit 把它拆成九个命令，每个命令产出一两份文档，每一步都能停下来检查；OpenSpec 的命令看着更多，但主路径只有四五个动作，中间的文档由 AI 连续生成。下面用深色模式各跑一遍。
 
-步骤一，定义项目原则。在 Claude Code 中执行 `/speckit.constitution` 命令，设定代码风格、测试覆盖和文档要求，AI 会生成 `.speckit/constitution.md` 文件。
+### spec-kit 的九个命令
 
-步骤二，创建功能规格。执行 `/speckit.spec add-dark-mode`，并给出需求要点：支持亮色、深色、跟随系统三种模式，偏好存储在 localStorage，切换按钮放在导航栏右侧，切换时有平滑过渡动画。AI 会生成 `.speckit/features/add-dark-mode/spec.md`。
+先看清单，注意不是每个都必须用。
 
-步骤三，生成实施计划。执行 `/speckit.plan add-dark-mode`，AI 生成包含技术方案选择、文件改动清单和实施步骤的计划文件。
+| 命令 | 作用 | 使用时机 | 产物 |
+|------|------|----------|------|
+| `/speckit.constitution` | 定项目宪法：技术栈、代码规范、测试要求 | 每个项目一次 | `.specify/memory/constitution.md` |
+| `/speckit.specify` | 用一段话描述需求，生成功能规格 | 每个功能一次 | `specs/001-xxx/spec.md` |
+| `/speckit.clarify` | 扫出规格里没说清的地方并提问 | 规格写完后 | 答案写回 `spec.md` |
+| `/speckit.checklist` | 生成需求质量检查表 | 需求复杂时 | `checklists/*.md` |
+| `/speckit.plan` | 定技术方案、查清技术选型 | 规格确认后 | `plan.md`、`research.md`、`data-model.md`、`contracts/` |
+| `/speckit.tasks` | 拆成按依赖排序的任务 | 方案确认后 | `tasks.md` |
+| `/speckit.analyze` | 只读检查三份文档是否一致 | 开工之前 | 一份报告，不改任何文件 |
+| `/speckit.implement` | 逐项执行任务并写代码 | 检查通过后 | 代码，任务被勾掉 |
+| `/speckit.taskstoissues` | 把任务转成 GitHub Issue | 多人协作时 | 一批 Issue |
 
-步骤四，分解任务。执行 `/speckit.tasks add-dark-mode`，AI 生成如下任务清单：
+![spec-kit 的九个命令分三个阶段推进，虚线是可选步骤，珊瑚色标出两处质量关卡](/img/speckit-nine-commands.png)
+
+第一步，立规矩。执行 `/speckit.constitution`，把技术栈、代码风格、测试覆盖率要求、文档要求讲清楚。这些内容写进 `.specify/memory/constitution.md`，之后每次生成方案和任务都会被读进去当约束，方案里还会出现一段 Constitution Check 逐条对照。这个命令一个项目跑一次就够，规范变了再跑一次做修订。
+
+第二步，写规格。执行 `/speckit.specify` 并描述需求：
+
+```
+你：/speckit.specify 给博客加深色模式，支持亮色、深色、跟随系统三种模式，
+    偏好存 localStorage，切换按钮放导航栏右侧，切换时有平滑过渡动画
+
+AI：已创建功能分支 001-add-dark-mode
+    ✓ specs/001-add-dark-mode/spec.md
+      3 个用户故事，8 条功能需求，4 条验收标准
+```
+
+这一步只描述要什么，不提怎么实现。spec.md 里不该出现 React Context、CSS 变量这类技术名词，那是 plan 阶段的事。混进来就会导致 AI 过早锁定实现方式，规格也跟着失去可选空间。
+
+第三步，澄清。执行 `/speckit.clarify`，AI 扫出规格里没写清的地方逐个提问，细节见上一节。深色模式这个需求通常命中的问题是：用户手动切过模式之后，跟随系统这一档还要不要保留、首屏渲染时怎么避免白屏闪烁、第三方组件没适配深色怎么处理。
+
+第四步，技术方案。执行 `/speckit.plan`，AI 生成 plan.md，同时做技术调研并把结论写进 research.md，涉及实体的部分写进 data-model.md。plan.md 里会包含技术选型（用 CSS 变量还是 styled-components）、要改的文件清单、分几个阶段实施。
+
+第五步，拆任务。执行 `/speckit.tasks`，生成的任务清单大致是这样：
 
 ```markdown
 ## Tasks
@@ -291,27 +327,44 @@ openspec init
 - [ ] 4.2 ThemeToggle 组件测试
 ```
 
-步骤五，执行实施。执行 `/speckit.implement add-dark-mode`，AI 按任务清单逐项实现代码。
+第六步，一致性检查。执行 `/speckit.analyze`，它只读不写，专门找三类问题：规格里写了但任务里没覆盖的需求、plan 里出现但规格里没提的实现细节、同一个概念在两份文档里叫法不一致。任务是从 plan 生成的，plan 是从 spec 生成的，一路传下来难免丢东西，这一步就是把漏掉的捡回来。
 
-步骤六，验证审查。执行 `/speckit.verify add-dark-mode`，AI 检查每个任务是否完成、代码是否符合规格、测试是否通过。
+第七步，实施。执行 `/speckit.implement`，AI 按任务清单逐项实现，每完成一项把 `- [ ]` 改成 `- [x]`，遇到卡住的地方会停下来问你。命令不用带功能名，它认的是当前分支。
 
-### OpenSpec 完整流程
+需要同步到 GitHub 的话，最后跑一次 `/speckit.taskstoissues`，它按依赖顺序建 Issue，多人分头做的时候比较省事。
 
-步骤一，一键生成完整规格。执行 `/opsx:propose` 并描述需求，AI 一次性生成完整规格目录：
+### OpenSpec 的十个命令
 
-```
-openspec/changes/add-dark-mode/
-├── proposal.md          # 为什么做，影响哪些页面
-├── specs/
-│   ├── requirements.md  # 功能需求详情
-│   └── scenarios.md     # 用户使用场景
-├── design.md            # 技术方案：React Context + CSS 变量
-└── tasks.md             # 实施任务清单
-```
+OpenSpec 的命令更多，但每个都更轻。
 
-步骤二，审查并调整规格。打开 specs/requirements.md，补充一个需求：切换按钮需要显示当前模式图标（太阳、月亮、电脑）。AI 更新规格文件。
+| 命令 | 作用 | 使用时机 | 产物 |
+|------|------|----------|------|
+| `/opsx:onboard` | 带你在真实项目里走一遍完整流程 | 第一次接触 | 无，纯讲解 |
+| `/opsx:explore` | 只聊不做，把模糊需求聊清楚 | 需求没想清时 | 讨论结论，可选落盘 |
+| `/opsx:new` | 建一个变更目录，之后一次生成一份文档 | 常规启动 | `changes/<name>/` 骨架 |
+| `/opsx:continue` | 生成下一份该写的文档 | 想逐步确认 | 按顺序产出四份文档 |
+| `/opsx:ff` | 把剩下的文档一次全部生成 | 想省时间 | 同上，一次到位 |
+| `/opsx:propose` | 一句话描述，直接生成到可实施状态 | 需求已经很明确 | 全套文档 |
+| `/opsx:apply` | 按 tasks.md 逐项实现，边做边勾 | 开始写代码 | 代码，任务被勾掉 |
+| `/opsx:verify` | 对照规格和任务检查实现有没有漏 | 实施完成后 | 三维度检查报告 |
+| `/opsx:sync` | 把变更规格合并进主规格，不归档 | 想先更新主规格 | 更新 `openspec/specs/` |
+| `/opsx:archive` | 归档变更，顺带同步主规格 | 确认完成 | 移入 `changes/archive/` |
 
-步骤三，执行实施。执行 `/opsx:apply`，AI 按任务清单逐项实现：
+![OpenSpec 一次变更的完整流转：变更目录先读取主规格，归档时把 delta 合并回主规格](/img/openspec-lifecycle.png)
+
+`new`、`continue`、`ff`、`propose` 这四个最容易混。它们的关系是：`new` 只建目录，`continue` 每跑一次生成一份文档，`ff` 把剩下的文档一次生成完，`propose` 从一句描述直接生成到可实施状态。想逐步审查就用 new 加 continue，赶时间就用 propose。
+
+第一步，初始化。执行 `openspec init` 之后项目里会多出 `openspec/` 目录和一套 `/opsx:*` 命令。`config.yaml` 里可以写清项目技术栈和每类文档的额外规则，AI 之后生成文档时会读。
+
+第二步，要不要先探索。需求模糊就先 `/opsx:explore`，需求已经明确就直接进下一步。深色模式这种需求通常不需要探索。
+
+第三步，开变更。执行 `/opsx:new add-dark-mode`，AI 建好目录后提示先写 proposal。之后每执行一次 `/opsx:continue` 生成一份文档，顺序由工作流配置决定，默认是 proposal 先写，然后 specs 和 design，最后 tasks。tasks 依赖前面两份都完成，所以顺序不能乱。
+
+proposal 定的是为什么做、改哪些能力、影响哪些代码。specs 给每个能力写一份 delta 规格。design 只在变更涉及架构、外部依赖或者数据模型时才写，一个小改动可以跳过。
+
+第四步，审查规格。打开 `changes/add-dark-mode/specs/theming/spec.md`，在 `## MODIFIED Requirements` 下面补一条需求：切换按钮要显示当前模式图标。直接改文件就行，AI 下一轮读到的就是改后的版本。
+
+第五步，实施。执行 `/opsx:apply`，AI 按任务清单逐项实现并勾掉：
 
 ```text
 AI: Implementing tasks...
@@ -328,7 +381,11 @@ AI: Implementing tasks...
      All tasks complete!
 ```
 
-步骤四，归档。执行 `/opsx:archive`，AI 将完成的变更归档到历史目录，规格文件同步更新。
+第六步，验收。执行 `/opsx:verify`，它从三个维度检查：任务是不是全部完成、规格里每条需求是不是都有对应实现、文档和代码之间有没有互相矛盾的地方。结果是一份报告，发现问题会指到具体文件和行。
+
+第七步，归档。执行 `/opsx:archive`，变更目录整体移到 `changes/archive/2025-12-28-add-dark-mode/`，同时把 delta 合并进 `openspec/specs/theming/spec.md`。合并前它会列一遍要做的增删改让你确认，如果主规格已经被别处改过，会先比对差异再决定怎么合。
+
+同一个变更用两边各走一遍，取向差异就很明显了。spec-kit 让你在每一步都停下来看一眼，代价是命令多、文档多；OpenSpec 让你把注意力放在 proposal 和 specs 上，代价是中间过程不透明，得回过头翻文件才知道 AI 生成了什么。
 
 ## spec-kit vs OpenSpec 怎么选
 
@@ -337,7 +394,7 @@ AI: Implementing tasks...
 | 出品方 | GitHub 官方 | Fission AI（创业公司） |
 | 风格 | 工程化、严谨 | 灵活、快速 |
 | 安装 | Python + uv | Node.js + npm |
-| 流程 | 分步执行（6 个命令） | 一键生成加一键应用 |
+| 流程 | 分步执行，九个命令按需取用 | 主路径四五个动作，文档由 AI 连续生成 |
 | 扩展性 | 40+ 官方扩展 | 配置化定制 |
 | 适合场景 | 大型项目、团队协作 | 个人项目、快速迭代 |
 | 学习曲线 | 较陡（概念多） | 较平（上手快） |
