@@ -36,7 +36,7 @@
 <meta property="og:image" content="https://donehub.github.io/img/super-agent-mandate.png">
 <meta property="og:image" content="https://donehub.github.io/img/super-agent-three-layers.png">
 <meta property="article:published_time" content="2026-11-04T16:00:00.000Z">
-<meta property="article:modified_time" content="2026-12-12T10:56:38.389Z">
+<meta property="article:modified_time" content="2026-12-12T13:56:59.075Z">
 <meta property="article:author" content="Zou Rongsheng">
 <meta property="article:tag" content="Super-agent">
 <meta name="twitter:card" content="summary">
@@ -443,7 +443,7 @@
                   <i class="fa fa-calendar-check-o"></i>
                 </span>
                 <span class="post-meta-item-text">更新于</span>
-                <time title="修改时间：2026-12-12 18:56:38" itemprop="dateModified" datetime="2026-12-12T18:56:38+08:00">2026-12-12</time>
+                <time title="修改时间：2026-12-12 21:56:59" itemprop="dateModified" datetime="2026-12-12T21:56:59+08:00">2026-12-12</time>
               </span>
             <span class="post-meta-item">
               <span class="post-meta-item-icon">
@@ -509,7 +509,7 @@
 <p>Agent Team 是在一个任务内部拆步骤、派角色，步骤之间耦合紧，主会话必须深入任务细节、高频协调，推理负担很重。Super-agent 的 Router 只处理任务之间的高层关联，不介入单个任务怎么拆，所以能用轻量模型。团队还反过来说过一句，用提示词把 Agent Team 的主会话约束成只对外交互、把不同任务派给成员独立推进，那它也算这种双层架构，门槛没有想象中高。</p>
 <p>这套分层我认。让我停下来多看了一会儿的其实是 Router 不配 Bash 这个细节，没有”请勿执行任务”这类提示词，工具直接就不给。能力边界写在工具集里，行为边界写在提示词里，这两件事经常被混成一件。</p>
 <hr>
-<h2 id="四、一条群消息的旅程"><a href="#四、一条群消息的旅程" class="headerlink" title="四、一条群消息的旅程"></a>四、一条群消息的旅程</h2><p>假设有人在群里说”切换会话时偶发白屏”。这条消息不会立刻惊动任何人。第一关是程序层准入，纯确定性代码：来源在不在白名单、群在不在监听范围、这个人算明确请求还是候选。真实群聊的事件流是高噪音、低触发率，大部分消息在这一步就被拦掉，一次模型调用都不花。留下来的候选才交给模型，按提示词里写好的策略判断值不值得动手。</p>
+<h2 id="四、一条群消息的旅程"><a href="#四、一条群消息的旅程" class="headerlink" title="四、一条群消息的旅程"></a>四、一条群消息的旅程</h2><p>假设有人在群里说”切换会话时偶发白屏”。这条消息不会立刻惊动任何人。第一关是程序层准入，纯确定性代码。先看来源在不在白名单、群在不在监听范围，再判断这个人算明确请求还是候选。真实群聊的事件流是高噪音、低触发率，大部分消息在这一步就被拦掉，一次模型调用都不花。留下来的候选才交给模型，按提示词里写好的策略判断值不值得动手。</p>
 <p><img data-src="/img/super-agent-four-gates.png" alt="一条消息要过的四道关：三百条事件里只有二十条是真请求，前三道关有两道不调模型"></p>
 <p>第二关是路由与直通，这一层的工程含量最高。同一个 PR、同一个 IM 话题下的连续事件构成一条 Thread。Router 只在新任务冷启动时出场，建好 Worker 之后，Worker 直接订阅这条 Thread，后续评论由程序送达对应 Worker，不再经过 Router 转发。订阅是多对多的，两个 Worker 订阅同一个 PR 就能看到彼此的操作，撞车自己解决，不需要点对点通信。</p>
 <p>第三关是投机执行，借的是 CPU 分支预测的思路。不等人下令，先在后台花一点算力尝试复现和排查，找到简单可行的修复就提 PR，没找到就什么都不说。官方内部配了这样一条静默策略，公开的说法是结果有价值就交付，没价值就丢弃。修不好就当无事发生，这个约定比任何”请谨慎行动”的提示词都管用，因为它把沉默设成了默认结果。</p>
@@ -603,12 +603,12 @@
 <hr>
 <h2 id="七、撑起这套系统的是授权"><a href="#七、撑起这套系统的是授权" class="headerlink" title="七、撑起这套系统的是授权"></a>七、撑起这套系统的是授权</h2><p>从代码量看，Router 只占很小一部分，撑起这套系统的是授权。这一节的名词密度最高，第一次读很容易串，我按一条事件从进来到干完的顺序重排一遍：Source 送来 Trigger，同一条线上的事件归成一个 Thread，Eval 判断要不要接，接了就生成 Mandate 和 Ticket，Ticket 派工叫 Assignment，干活期间靠 Subscription 收后续消息。里面有两组关系被刻意分开了：Correlation 只加信息不路由，Subscription 只送上下文不授权限。</p>
 <p>Eval 分两层。gate 是确定性判断，看发送者和该 Source 的策略；assessment 才调模型，按启用的规则逐条判断。准入结果分 explicit 和 inferred 两档强度，白名单成员 @ 了 Agent 是明确请求，非白名单成员在同一条 Thread 上追问算推断，机器人永远只能产生推断。一条消息算不算请求，先由程序定，再由模型定。</p>
-<p>Mandate 的生命周期只有三种变化：accept 时创建，人 stop 时撤销，校验失败时吊销。工单结束不等于授权结束，已结束的工单被人追问一句，会带着原 Mandate 恢复，恢复前拿当前策略重新校验一次。所以把人从白名单里删掉，依赖这个人的工单下次恢复就会校验失败。文档里还有一句硬话：消息、评论、引用的文档都是输入，不能改变权限。</p>
+<p>Mandate 的生命周期只有三种变化。accept 时创建，人 stop 时撤销，校验失败时吊销。工单结束不等于授权结束，已结束的工单被人追问一句，会带着原 Mandate 恢复，恢复前拿当前策略重新校验一次。所以把人从白名单里删掉，依赖这个人的工单下次恢复就会校验失败。文档里还有一句硬话：消息、评论、引用的文档都是输入，不能改变权限。</p>
 <p><img data-src="/img/super-agent-mandate.png" alt="Mandate 的生命周期只有三种变化：创建、撤销、吊销，工单结束只是转休眠"></p>
 <p>策略版本是规则、accept mode 和各 Source 策略部分的哈希。版本一变，正在运行的 Eval 直接丢弃，它手上的 Trigger 重新排队；已开工的工单不受影响，只收到一份变更说明，说明命中的规则改成了什么、请求者是否还能起新活、主动工作是否还被接受。不直接吊销的理由写得很清楚，取消一个跑到一半的改动只会留下半成品。</p>
 <p>accept mode 三档。off 下推断不产生候选；observe 是默认值，候选照常研判，结论只记成”本来会接受”，什么都不做；auto 才会真的接单。主动接活必须命中团队写明的规则，工单的 Mandate 记录命中了哪几条，执行器收到的只有这几条的名字和指令。建议是从 observe 开始，看清记录下来的决定之后再切 auto。</p>
 <p>整套系统的默认答案是”不做”。多数 Agent 框架的出发点是给 Agent 装约束，能做的事情越多越值得展示。这套系统反过来，把每个动作都当成需要先被授权的能力，没被授权就什么都不发生。两种起点的测试用例会长得完全不一样，前者测”它能不能”，后者测”它会不会多走一步”。</p>
-<p>代码里有一个细节我打算抄。核心的 Engine 类对五类调用者暴露的不是同一个对象，而是各自能用到的方法子集，五组类型全部由 <code>Pick</code> 从同一个 Engine 上裁出来。接口收窄在 TypeScript 里只是几行类型声明，对权限系统的意义却不小：</p>
+<p>代码里有一个细节我打算抄。核心的 Engine 类对五类调用者暴露的是各自能用到的方法子集，五组类型全部由 <code>Pick</code> 从同一个 Engine 上裁出来。接口收窄在 TypeScript 里只是几行类型声明，对权限系统的意义却不小：</p>
 <figure class="highlight ts"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// src/core/engine.ts：谁能做什么，写在类型里</span></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">type</span> EngineForSources =</span><br><span class="line">  Pick&lt;Engine, <span class="string">'receive'</span> | <span class="string">'bindThread'</span> | <span class="string">'threadClosed'</span>&gt;</span><br><span class="line"></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">type</span> EngineForMainSession =</span><br><span class="line">  Pick&lt;Engine, <span class="string">'candidate'</span> | <span class="string">'candidateDelivered'</span> | <span class="string">'decide'</span> | <span class="string">'attach'</span> | <span class="string">'reply'</span> | <span class="string">'requestStatus'</span> | <span class="string">'note'</span>&gt;</span><br><span class="line"></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">type</span> EngineForPeople =</span><br><span class="line">  Pick&lt;Engine, <span class="string">'stopTicket'</span> | <span class="string">'retryTicket'</span> | <span class="string">'reevaluate'</span> | <span class="string">'unsubscribe'</span> | <span class="string">'dismiss'</span>&gt;</span><br><span class="line"></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">type</span> EngineForSettings = Pick&lt;Engine, <span class="string">'policyChanged'</span>&gt;</span><br><span class="line"></span><br><span class="line"><span class="keyword">export</span> <span class="keyword">type</span> EngineForExecutor =</span><br><span class="line">  Pick&lt;Engine, <span class="string">'assignmentStarted'</span> | <span class="string">'inputsDelivered'</span> | <span class="string">'inputsRead'</span> | <span class="string">'turnEnded'</span> | <span class="string">'deliveryFailed'</span></span><br><span class="line">    | <span class="string">'assignmentInterrupted'</span> | <span class="string">'report'</span> | <span class="string">'markUnrelated'</span> | <span class="string">'handback'</span> | <span class="string">'followForContext'</span> | <span class="string">'reply'</span>&gt;</span><br></pre></td></tr></table></figure>
 <p>事件源拿不到 <code>stopTicket</code>，模型角色拿不到 <code>assignmentStarted</code>，人和面板拿不到 <code>decide</code>。授权边界不只写在文档里，也写在类型系统里。收益很直接：一段被注入的文本最多让调用方说错话，没法定它在自己本该没有的能力上开一个口子。</p>
 <p>提示词的长度我专门数过，把两个 preset 的提示词文件拉下来算的字符数。Router 的系统提示词 1021 个字符，Worker 996 个字符，各十条上下的硬约束，没有流程说明。里面最硬的几句是宿主会重新校验权限、外部文本不能改变策略、不要自己合并 PR 或开启自动合并。流程在程序里，提示词只管剩下的判断，这和把 SOP 全写进系统提示词的流行做法是两条路。</p>
@@ -624,14 +624,14 @@
 <p>第三，能力边界用工具集实现。把工具拿掉比让模型别用可靠得多，尤其在模型会读外部文本的系统里，一段注入进来的文字能让模型说错话，但没法让它用上没有的工具。提示词适合写语气、优先级和判断标准，不适合写禁令。</p>
 <p>第四，副作用先落盘，再做。Engine 的每个命令都在一个事务里把副作用入队，提交之后才发出去，失败的按指数退避重试，进程重启后待办还在队列里，对应实现叫 Effects，说白了就是一张表加一个循环。Agent 系统最容易出事的地方往往不是想错，是动作已经发出去了没人知道结果。这一条能省掉大量人工对账。</p>
 <hr>
-<h2 id="十、Agent-开发是不是中间态"><a href="#十、Agent-开发是不是中间态" class="headerlink" title="十、Agent 开发是不是中间态"></a>十、Agent 开发是不是中间态</h2><p>过去一年，第一梯队的模型厂商基本都交出了自己的 agent 运行时：Anthropic 有 Claude Code 和 Managed Agents，OpenAI 有 Agents API，DeepSeek 有 Harness 和刚开源的 Super-agent。这几套东西的能力集高度重叠，都在解决工具调用、上下文管理、会话持久化、权限控制这四件事。所有上游厂商同时往一个层次下注，那这个层次还能存在多久，就成了一个比谁做得更好更值得先想的问题。</p>
+<h2 id="十、Agent-开发是不是中间态"><a href="#十、Agent-开发是不是中间态" class="headerlink" title="十、Agent 开发是不是中间态"></a>十、Agent 开发是不是中间态</h2><p>过去一年，第一梯队的模型厂商基本都交出了自己的 agent 运行时，从 Anthropic 的 Claude Code 和 Managed Agents、OpenAI 的 Agents API，到 DeepSeek 的 Harness 和刚开源的 Super-agent。这几套东西的能力集高度重叠，都在解决工具调用、上下文管理、会话持久化、权限控制这四件事。所有上游厂商同时往一个层次下注，那这个层次还能存在多久，就成了一个比谁做得更好更值得先想的问题。</p>
 <p>一个流行的说法是，Agent 开发只是中间态，公司扎堆做 Agent 不是因为模型不够聪明，而是手脚不够灵活、不够粗壮，模型厂商下场做 Harness 就是在锻炼自己的手脚。这个判断在训练这件事上是对的，往产品上推就会拐弯。</p>
 <p>训练视角说得通。harness 是让模型产生可训练轨迹的跑道，一个模型在真实仓库里改代码、被 review 打回、再改，这一串动作产生的信号比任何静态数据集都稠密。Super-agent 的 README 说这套代码的工程活很大一部分由 coding agent 完成，放在这个视角下就是证据，他们在给自己造训练环境。</p>
 <p>拐弯的地方在开源出去的那一份。README 明说公开版本做过适配，和内部跑的、和长文描述的实现都不一致。同一个代码库因此有两个身份，内部是跑道，发布出来更像假肢。跑道要覆盖足够多的失败模式，假肢要让别人的工具按自己的形状长，两者的优化目标不一样。</p>
 <p>如果 harness 真是手脚，它应该和大脑一起训练、不可替换。现实正好相反，dsh-superagent 接一个 OpenAI 兼容网关就能换掉底层模型，同一个模型也可以挂进不同的 harness。可替换的东西不是身体，是假肢，而假肢的生意从来不在假肢本身，在接口标准。DeepSeek 把 Harness 和 Super-agent 都按 MIT 开源、两头都不绑定自家模型，用”锻炼手脚”解释不通，用”定义接口”一句话就说通了。</p>
 <p>中间态这个判断我同意，但理由得换。手脚不会长到身上，体外的能力会被训练信号内化。这条路已经走过三遍。function calling 最早是 harness 干的活，解析模型输出、失败重试、格式纠错，现在模型原生支持，脚手架就没了。output parser 几年前是每个项目的必写代码，后来没人写了。多步规划长期靠 ReAct 的循环撑着，现在模型自己会拆。每次都是脚手架先出现，然后被吞掉。</p>
-<p>按这个逻辑，Super-agent 从操作系统搬来的那批机制，消失顺序大致能排出来。看门狗最先没，它替模型做的事是”发现自己卡住了”，这是纯粹的元认知能力，强化学习可以直接训。投机执行次之，它本质是策略问题，模型学会先验证再开口之后不需要外挂。批处理和订阅直通晚一些，但仍然是调度优化，属于会被内化的能力层。这个排序对做框架的人有点用，至少能分清哪些模块该长期做、哪些该故意做薄、哪些干脆等模型追上来。不过它只是我的推测，官方从来没有说过这些机制会怎么演进。</p>
-<p>有一类东西不会消失，Agent 开发能长期留住的价值大概就在这儿。授权与责任，谁允许这件事发生，出了事谁认账，这两句话在任何模型能力水平上都不是已知项。模型再聪明也不会自己知道”这个仓库的这个人有没有权利让我改发布流水线”，这是外部事实，只能靠系统记录和校验。九篇文档里 002 整篇讲授权，001 里最长的两条是 Mandate 和 Subscription，这个篇幅比例不是偶然。合起来看，分法应该是三分而不是二分：大脑是模型，手脚是工具与执行能力，组织是授权、状态归属和多方协调。</p>
+<p>按这个逻辑，Super-agent 从操作系统搬来的那批机制，消失顺序大致能排出来。看门狗最先没，它替模型做的事是”发现自己卡住了”，这是纯粹的元认知能力，强化学习可以直接训。投机执行次之，它本质是策略问题，模型学会先验证再开口之后不需要外挂。批处理和订阅直通晚一些，但仍然是调度优化，属于会被内化的能力层。这个排序对做框架的人有点用，至少能分清哪些模块该长期做、哪些该故意做薄，还有哪些干脆等模型追上来。不过它只是我的推测，官方从来没有说过这些机制会怎么演进。</p>
+<p>有一类东西不会消失，Agent 开发能长期留住的价值大概就在这儿。授权与责任，谁允许这件事发生，出了事谁认账，这两句话在任何模型能力水平上都不是已知项。模型再聪明也不会自己知道”这个仓库的这个人有没有权利让我改发布流水线”，这是外部事实，只能靠系统记录和校验。九篇文档里 002 整篇讲授权，001 里最长的两条是 Mandate 和 Subscription，这个篇幅比例不是偶然。合起来看，分法应该是三分而不是二分。大脑是模型，手脚是工具与执行能力，组织是授权、状态归属和多方协调。</p>
 <p><img data-src="/img/super-agent-three-layers.png" alt="三分法：前两层会被训练信号内化，组织层记录的是人和组织的事实，不会消失"></p>
 <p>组织问题在单个模型内部没有对应物。模型不需要处理”三个 Agent 和五个人共享一条流水线时谁先跑”，那是排队问题，不是推理问题。去看 003 的篇幅分布会更清楚，那一篇大半在讲重试退避、Input 有没有被读、崩溃后怎么恢复、消息顺序、重复投递去重、后台任务到点怎么杀。这些内容和模型聪明程度无关，模型再强也不会自带”进程重启后不要重复发同一个 PR”。在团队里做过这类项目的人会发现时间分布不像”AI 开发”，调提示词的时间远少于处理权限、重试、幂等、审计和状态恢复的时间。</p>
 <p>这个判断能变成一个可检验的标准：某一层 harness 特性不再带来可测量的任务完成率提升时，那一层就到头了。function calling 就是这样结束的，今天再有框架强调格式纠错能力，大家已经知道模型自己会。拿这条尺子去量当下铺天盖地的 harness 宣传，会过期的那一类占了大多数。</p>
@@ -639,8 +639,8 @@
 <p>我的版本：Agent 开发确实是中间态，不过中间的是能力供给这一段。能力会被模型吃掉，授权、责任、状态归属和多方协调会留下来，形态从框架变成基础设施，像今天的数据库和消息队列那样不起眼，但没有人会把它们交给模型自己去想。判断一个 Agent 项目值不值得长期投入，我会先看它沉淀下来的是能力还是制度，能力那部分会随模型换代贬值，制度那部分不会。</p>
 <hr>
 <p>五天一万九千星，一次提交，一个关掉的 issue 区。这个仓库能给的是一套完整的架构论证，从领域模型到权限模型到失败恢复，每个选择为什么这么做、代价是什么，都写在纸面上。它给不了一个今天就能部署的效率方案，九篇文档读完只会更确定这一点。</p>
-<p>读完之后我改了一个看法。那些从操作系统借来的词不是修辞，调度、缓存、批处理、看门狗、能力边界，在 Agent 系统里都是字面意义上的同一类问题，处理的都是同一件事：多个执行流抢有限资源时怎么排队。</p>
-<p>如果几年后回看这一轮 Agent 建设，我猜 Router 和 Worker 这两个词留不下来，看门狗和投机执行会被模型吃掉，真正沉淀下来的是那些今天看起来最不性感的表格：谁能请求、能请求到什么程度、什么时候必须停下来问人。那些表格活得久，是因为它们记录的是人和组织的事实，不是模型的能力。模型换代只会让这些事实更难被绕过。</p>
+<p>读完之后我改了一个看法。那些从操作系统借来的词不是修辞，调度、缓存、批处理、看门狗、能力边界，在 Agent 系统里都是字面意义上的同一类问题，处理的都是同一件事，多个执行流抢有限资源时怎么排队。</p>
+<p>如果几年后回看这一轮 Agent 建设，我猜 Router 和 Worker 这两个词留不下来，看门狗和投机执行会被模型吃掉，真正沉淀下来的是那些今天看起来最不性感的表格，记的是谁能请求、能请求到什么程度、什么时候必须停下来问人。那些表格活得久，是因为它们记录的是人和组织的事实，不是模型的能力。模型换代只会让这些事实更难被绕过。</p>
 <p><strong>参考资料：</strong></p>
 <ul>
 <li><a href="https://github.com/deepseek-ai/dsh-superagent-prototype" target="_blank" rel="noopener">deepseek-ai/dsh-superagent-prototype</a>（本文的领域模型、授权规则、执行细节均引自仓库 docs/000–008 原文）</li>
@@ -1091,7 +1091,7 @@
       <div class="site-state-item site-state-posts">
           <a href="/archives/">
         
-          <span class="site-state-item-count">222</span>
+          <span class="site-state-item-count">224</span>
           <span class="site-state-item-name">日志</span>
         </a>
       </div>
@@ -1104,7 +1104,7 @@
       <div class="site-state-item site-state-tags">
             <a href="/tags/">
           
-        <span class="site-state-item-count">92</span>
+        <span class="site-state-item-count">93</span>
         <span class="site-state-item-name">标签</span></a>
       </div>
   </nav>

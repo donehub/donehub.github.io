@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 4.2.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/avicon.jpg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-16x16-next">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next">
+  <link rel="mask-icon" href="/images/avicon.jpg" color="#222">
+  <meta name="google-site-verification" content="8GnrAdfl7gO-GxPzgsB1kmX6vAeJLAX8B8-vFdpAmi4">
+  <meta name="baidu-site-verification" content="codeva-WylAz2Lt8x">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/font-awesome.min.css">
+  <link rel="stylesheet" href="//cdn.jsdelivr.net/gh/fancyapps/fancybox@3/dist/jquery.fancybox.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"donehub.github.io","root":"/","scheme":"Mist","version":"7.7.2","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":true},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":true,"mediumzoom":false,"lazyload":true,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+  </script>
+
+  <meta name="description" content="An agent does not do work by itself; it emits text. The actual querying, calling, and editing is done by programs that already exist. Handing those programs to an agent leaves two routes today: the co">
+<meta property="og:type" content="article">
+<meta property="og:title" content="CLI and MCP: How Tools Reach an Agent">
+<meta property="og:url" content="https://donehub.github.io/en/2026/12/12/111_cli-and-mcp-how-tools-reach-an-agent-en/index.html">
+<meta property="og:site_name" content="DoneHub">
+<meta property="og:description" content="An agent does not do work by itself; it emits text. The actual querying, calling, and editing is done by programs that already exist. Handing those programs to an agent leaves two routes today: the co">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://donehub.github.io/img/cli-five-channels-en.png">
+<meta property="og:image" content="https://donehub.github.io/img/mcp-two-layers-en.png">
+<meta property="og:image" content="https://donehub.github.io/img/cli-mcp-three-ways-en.png">
+<meta property="og:image" content="https://donehub.github.io/img/cli-mcp-same-process-en.png">
+<meta property="og:image" content="https://donehub.github.io/img/cli-mcp-token-economics-en.png">
+<meta property="og:image" content="https://donehub.github.io/img/cli-mcp-skill-convergence-en.png">
+<meta property="article:published_time" content="2026-12-11T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-12T12:42:52.539Z">
+<meta property="article:author" content="Zou Rongsheng">
+<meta property="article:tag" content="MCP">
+<meta property="article:tag" content="CLI">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://donehub.github.io/img/cli-five-channels-en.png">
+
+<link rel="canonical" href="https://donehub.github.io/en/2026/12/12/111_cli-and-mcp-how-tools-reach-an-agent-en/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'en'
+  };
+</script>
+<style>
+/* Header Language Switcher */
+.menu-item-languages { position: relative; cursor: pointer; }
+.lang-switch-btn {
+  display: flex; align-items: center; gap: 4px;
+  color: inherit; text-decoration: none; font-size: 14px;
+  line-height: 20px; padding: 0; border: none; background: none; cursor: pointer;
+  font-family: inherit;
+}
+.lang-switch-btn:hover { color: #fc6423; }
+.lang-switch-btn .fa { font-size: 16px; }
+.lang-dropdown {
+  display: none; position: absolute; top: 100%; right: 0;
+  background: #fff; border: 1px solid #ddd; border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12); min-width: 120px;
+  z-index: 1000; overflow: hidden; padding-top: 4px;
+}
+.menu-item-languages:hover .lang-dropdown { display: block; }
+.lang-dropdown a {
+  display: block; padding: 8px 16px; color: #555;
+  text-decoration: none; font-size: 14px; white-space: nowrap;
+  transition: background 0.15s;
+}
+.lang-dropdown a:hover { background: #f5f5f5; color: #222; }
+.lang-dropdown a.active { color: #fc6423; font-weight: 600; }
+@media (max-width: 767px) {
+  .menu-item-languages { margin-top: 5px; }
+  .lang-dropdown { position: static; box-shadow: none; border: none; padding-left: 20px; }
+  .menu-item-languages:hover .lang-dropdown { display: block; }
+}
+</style>
+<script>
+(function() {
+  // Hexo pushes its theme-strings fallback into config.language in place
+  // (theme/index.js), so `default` shows up here too and must be dropped.
+  var LANGS = [].concat(["zh-CN","en","default"]).filter(function(lang) {
+    return lang && lang !== 'default';
+  });
+  var DEFAULT_LANG = LANGS[0];
+  var STORAGE_KEY = 'donehub_lang';
+
+  function storeLang(lang) {
+    try { localStorage.setItem(STORAGE_KEY, lang); } catch(e) {}
+  }
+
+  function getStoredLang() {
+    try { return localStorage.getItem(STORAGE_KEY); } catch(e) { return null; }
+  }
+
+  function detectBrowserLang() {
+    var raw = (navigator.language || navigator.userLanguage || '').toLowerCase();
+    return (LANGS.indexOf('en') !== -1 && raw.indexOf('en') === 0) ? 'en' : DEFAULT_LANG;
+  }
+
+  function siteRoot() {
+    // CONFIG is defined at the end of <body>, so it is still undefined while
+    // this script parses; the redirect below falls back to the site root.
+    var value = (typeof CONFIG !== 'undefined' && CONFIG.root) || '/';
+    if (value.charAt(0) !== '/') value = '/' + value;
+    return value.charAt(value.length - 1) === '/' ? value : value + '/';
+  }
+
+  // Site root is stripped from every path we manipulate, and put back on the way out.
+  function stripRoot(path) {
+    var root = siteRoot();
+    if (root !== '/' && path.indexOf(root) === 0) return '/' + path.slice(root.length);
+    return path;
+  }
+
+  function addRoot(path) {
+    var root = siteRoot();
+    return root === '/' ? path : root.replace(/\/$/, '') + path;
+  }
+
+  /**
+   * Language of a path, read from its prefix.
+   *
+   * The URL is the only trustworthy source here: pjax swaps page content
+   * without re-rendering <head>, so anything baked into the markup at build
+   * time keeps describing whichever page was loaded first in the tab.
+   */
+  function languageOf(path) {
+    var segments = path.split('/');
+    if (segments.length > 1 && LANGS.indexOf(segments[1]) !== -1) return segments[1];
+    return DEFAULT_LANG;
+  }
+
+  /**
+   * Counterpart of `path` in `lang`. Mirrors the `i18n_path` helper: swaps the
+   * language prefix and adds/removes the `-en` slug suffix that English post
+   * files carry, so /2026/09/25/foo/ ↔ /en/2026/09/25/foo-en/.
+   */
+  function translatePath(path, lang) {
+    var hasIndex = /\/index\.html$/.test(path);
+    var work = hasIndex ? path.replace(/index\.html$/, '') : path;
+    if (work === '') work = '/';
+
+    var currentLang = languageOf(work);
+    if (currentLang !== DEFAULT_LANG) {
+      work = work.slice(currentLang.length + 1) || '/';
+      if (work.charAt(0) !== '/') work = '/' + work;
+    }
+
+    var isPost = /^\/?\d{4}\/\d{2}\/\d{2}\//.test(work);
+    var target;
+    if (lang === DEFAULT_LANG) {
+      target = isPost ? work.replace(/-en(\/?)$/, '$1') : work;
+    } else if (isPost) {
+      target = '/' + lang + (/-en\/?$/.test(work) ? work : work.replace(/(\/?)$/, '-en$1'));
+    } else {
+      target = '/' + lang + work;
+    }
+
+    if (hasIndex) target = target.replace(/\/$/, '') + '/index.html';
+    return addRoot(target);
+  }
+
+  /**
+   * Rewrite the header links for the page we are actually on.
+   *
+   * The header sits outside every container pjax swaps, and pjax intercepts all
+   * in-site link clicks, so these links keep the URLs baked into the first page
+   * loaded in the tab. Without this, picking a language on /archives/ navigates
+   * to the language version of whatever page started the session.
+   */
+  function refreshHeaderLinks() {
+    var path = stripRoot(window.location.pathname);
+    var current = languageOf(path);
+
+    var options = document.querySelectorAll('.lang-dropdown a[data-lang]');
+    var label = document.querySelector('.lang-current');
+    for (var i = 0; i < options.length; i++) {
+      var lang = options[i].getAttribute('data-lang');
+      options[i].setAttribute('href', translatePath(path, lang));
+      options[i].classList.toggle('active', lang === current);
+      if (label && lang === current) {
+        label.textContent = options[i].textContent.replace(/^\s+|\s+$/g, '');
+      }
+    }
+
+    // The language dropdown lives inside a `.menu-item` itself, so it has to be
+    // excluded here: prefixing its links with the current language would undo
+    // the per-language URLs set just above.
+    var menuLinks = document.querySelectorAll('.site-nav .menu-item:not(.menu-item-languages) a[href]');
+    for (var j = 0; j < menuLinks.length; j++) {
+      var href = menuLinks[j].getAttribute('href');
+      if (!href || href.charAt(0) !== '/' || href.indexOf('//') === 0) continue;
+      var segments = stripRoot(href).split('/');
+      if (LANGS.indexOf(segments[1]) !== -1) segments.splice(1, 1);
+      var rest = segments.join('/') || '/';
+      menuLinks[j].setAttribute('href', addRoot(current === DEFAULT_LANG ? rest : '/' + current + rest));
+    }
+  }
+
+  function bindSwitcher() {
+    var dropdown = document.querySelector('.lang-dropdown');
+    if (!dropdown) return;
+    dropdown.addEventListener('click', function(e) {
+      var target = e.target.closest('a[data-lang]');
+      if (!target) return;
+      e.preventDefault();
+      storeLang(target.getAttribute('data-lang'));
+      window.location.href = target.getAttribute('href');
+    });
+  }
+
+  // --- Auto redirect (only on first visit, never chosen a language) ---
+  var path = stripRoot(window.location.pathname);
+  var pageLang = languageOf(path);
+  var stored = getStoredLang();
+
+  // Always store current page language as visited
+  storeLang(pageLang);
+
+  // If user has never chosen a language, detect and redirect
+  if (!stored) {
+    var browserLang = detectBrowserLang();
+    // Only redirect if browser language differs from current page language
+    // and we are on the actual homepage (not posts, archives, or other pages)
+    if (browserLang !== pageLang && /^\/(index\.html)?$/.test(path)) {
+      window.location.href = translatePath('/', browserLang);
+    }
+  }
+
+  // --- Header language dropdown ---
+  document.addEventListener('DOMContentLoaded', function() {
+    refreshHeaderLinks();
+    bindSwitcher();
+  });
+  // Keep the header in sync with every pjax navigation.
+  window.addEventListener('pjax:success', refreshHeaderLinks);
+})();
+</script>
+
+  <title>CLI and MCP: How Tools Reach an Agent | DoneHub</title>
+  
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+<link rel="alternate" href="/atom.xml" title="DoneHub" type="application/atom+xml">
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">DoneHub</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/en/" rel="section"><i class="fa fa-fw fa-home"></i>Home</a>
+
+  </li>
+        <li class="menu-item menu-item-tags">
+
+    <a href="/en/tags/" rel="section"><i class="fa fa-fw fa-tags"></i>Tags</a>
+
+  </li>
+        <li class="menu-item menu-item-categories">
+
+    <a href="/en/categories/" rel="section"><i class="fa fa-fw fa-th"></i>Categories</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/en/archives/" rel="section"><i class="fa fa-fw fa-archive"></i>Archives</a>
+
+  </li>
+        <li class="menu-item menu-item-about">
+
+    <a href="/en/about/" rel="section"><i class="fa fa-fw fa-user"></i>About</a>
+
+  </li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>Search
+        </a>
+      </li>
+      <li class="menu-item menu-item-languages">
+        <a class="lang-switch-btn" role="button" title="Language">
+          <i class="fa fa-language fa-fw"></i>
+          <span class="lang-current">English</span>
+          <i class="fa fa-angle-down fa-fw" style="font-size:12px"></i>
+        </a>
+        <div class="lang-dropdown">
+          
+            <a href="/2026/12/12/111_cli-and-mcp-how-tools-reach-an-agent/index.html" data-lang="zh-CN">中文</a>
+          
+            <a href="/en/2026/12/12/111_cli-and-mcp-how-tools-reach-an-agent-en/index.html" data-lang="en">English</a>
+          
+        </div>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+        <div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocorrect="off" autocapitalize="off"
+           placeholder="搜索..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div id="search-result">
+  <div id="no-result">
+    <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+    </header>
+
+    
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content post">
+            
+
+  <div class="posts-expand">
+      
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
+    <link itemprop="mainEntityOfPage" href="https://donehub.github.io/en/2026/12/12/111_cli-and-mcp-how-tools-reach-an-agent-en/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.jpg">
+      <meta itemprop="name" content="Zou Rongsheng">
+      <meta itemprop="description" content="">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="DoneHub">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          CLI and MCP: How Tools Reach an Agent
+        </h1>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              <span class="post-meta-item-text">Posted on</span>
+              
+
+              <time title="Created: 2026-12-12 00:00:00 / Modified: 20:42:52" itemprop="dateCreated datePublished" datetime="2026-12-12T00:00:00+08:00">2026-12-12</time>
+            </span>
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              <span class="post-meta-item-text">In</span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                  <a href="/categories/AI/" itemprop="url" rel="index"><span itemprop="name">AI</span></a>
+                </span>
+            </span>
+
+          
+            <span class="post-meta-item" title="Views" id="busuanzi_container_page_pv" style="display: none;">
+              <span class="post-meta-item-icon">
+                <i class="fa fa-eye"></i>
+              </span>
+              <span class="post-meta-item-text">Views: </span>
+              <span id="busuanzi_value_page_pv"></span>
+            </span>
+  
+  <span class="post-meta-item">
+    
+      <span class="post-meta-item-icon">
+        <i class="fa fa-comment-o"></i>
+      </span>
+      <span class="post-meta-item-text">Valine: </span>
+    
+    <a title="valine" href="/en/2026/12/12/111_cli-and-mcp-how-tools-reach-an-agent-en/#valine-comments" itemprop="discussionUrl">
+      <span class="post-comments-count valine-comment-count" data-xid="/en/2026/12/12/111_cli-and-mcp-how-tools-reach-an-agent-en/" itemprop="commentCount"></span>
+    </a>
+  </span>
+  
+  
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        <p>An agent does not do work by itself; it emits text. The actual querying, calling, and editing is done by programs that already exist. Handing those programs to an agent leaves two routes today: the command line, and MCP. This article is about what each one is, how to use it, and where each one breaks.</p>
+<p>MCP has been moving. The protocol revision dated July 28, 2026 deleted the opening handshake, the step where client and server announce their versions and capabilities to each other before anything else happens. Moving it into every request means a server no longer has to remember what was said last time, and the connection itself carries no state. The same revision retired three rarely used features and left clients with a single capability. The changes reach the protocol’s foundation and drew little public discussion, largely because most people have not started using it yet.</p>
+<p>The command line has barely moved, because its rules settled in the 1970s and have not changed since. Douyin’s interest-card tool, released in November, follows those old rules exactly: an npm package with over fourteen hundred files, one directory of documentation written for AI readers, and two subcommands that open a browser, click through pages, and take screenshots so the agent can check its own work. No handshake, no capability negotiation, and it works the moment it is installed.</p>
+<p>Put those two facts side by side and the usual comparison starts to look off target. CLI and MCP get weighed against each other on cost and coverage, but they are contracts at different layers solving different problems. Lay the implementations side by side and they turn out to be closer at the transport layer than at the protocol layer, and that mismatch is where most of the bad comparisons begin.</p>
+<a id="more"></a>
+<h2 id="1-A-CLI-is-a-process-contract"><a href="#1-A-CLI-is-a-process-contract" class="headerlink" title="1. A CLI is a process contract"></a>1. A CLI is a process contract</h2><p>Reading CLI as “command-line interface” is misleading, because the interface is only the shell. The core is a process contract the operating system enforces, with five channels each carrying one thing: argv carries arguments, stdin takes bulk input, stdout emits data, stderr emits diagnostics, and the exit code delivers the verdict.</p>
+<p><img data-src="/img/cli-five-channels-en.png" alt="The five channels of a CLI"></p>
+<p>Of those five, only stdout carries data meant for a parser. stderr exists precisely so diagnostics cannot contaminate the data stream. A command can write JSON to stdout and a progress bar to stderr at the same time without either interfering with the other. The exit code is blunter still: an integer from 0 to 255 with no formatting ambiguity, and the first thing any script checks.</p>
+<p>What makes the contract unusual is that the operating system guarantees it, so it does not depend on every implementer having read the same specification. Programs written in C, Go, or Node can be chained by the same shell as long as they honor those five channels. That is also why models know it so well. Training data holds decades of shell scripts, and <code>cmd | grep | xargs</code> is a familiar construction rather than an obscure bit of syntax.</p>
+<p>The old Unix discipline of keeping stdout for data and stderr for anything meant for human eyes became valuable again after 2024, and not for Unix’s sake. Agents started calling these programs, and an agent’s ability to parse text has limits. A command that mixes logs into stdout is merely untidy to a person. An agent reads it as a parse failure.</p>
+<h2 id="2-MCP-is-a-message-contract"><a href="#2-MCP-is-a-message-contract" class="headerlink" title="2. MCP is a message contract"></a>2. MCP is a message contract</h2><p>MCP is a protocol, not a collection of tools. It has two layers: a data layer that defines message structure and method names over JSON-RPC 2.0, and a transport layer handling connection setup, message framing, and authorization. The specification says outright that it drew inspiration from the Language Server Protocol, taking the idea that gave editors a uniform way to consume language capabilities and applying it to AI applications consuming external capabilities.</p>
+<p><img data-src="/img/mcp-two-layers-en.png" alt="The two layers of MCP"></p>
+<p>The data layer defines three server primitives. Tools are executable functions the model decides to invoke. Resources are read-only context the application hands to the model. Prompts are templates the user picks from. Each has its own discovery and retrieval methods: <code>tools/list</code> and <code>tools/call</code>, <code>resources/list</code> and <code>resources/read</code>, <code>prompts/list</code> and <code>prompts/get</code>.</p>
+<p>The heart of the July 2026 revision is making the protocol stateless. Every request carries its protocol version and client capabilities in <code>_meta</code>, so a server never needs to remember anything from a previous round on the same connection. The old <code>initialize</code> handshake gave way to <code>server/discover</code>, now mandatory, which a client may call before anything else to learn the versions and capabilities a server supports. The result is usually cacheable.</p>
+<p>The same revision deprecated a batch of features. Roots became directories or files passed through tool parameters and resource URIs, sampling became “call the model provider’s API directly,” and protocol-level logging became “write to stderr or use OpenTelemetry.” All three existed to widen MCP’s coverage. In practice the benefit was thin while the cost was a larger surface every server had to implement. Contraction is itself a signal about what the protocol has decided it is for.</p>
+<p>The extension mechanism is the other part worth reading closely. Tasks supports long-running operations by returning a durable handle a client can poll. MCP Apps renders charts, forms, and video players inline in a conversation. Extensions only take effect when both sides declare them: servers in the <code>server/discover</code> result, clients in each request’s <code>_meta</code>. Undeclared means nonexistent, which is exactly why extensions can evolve faster than the core.</p>
+<h2 id="3-One-capability-three-delivery-methods"><a href="#3-One-capability-three-delivery-methods" class="headerlink" title="3. One capability, three delivery methods"></a>3. One capability, three delivery methods</h2><p>Getting a backend capability into an agent’s hands leaves three routes: ship it as a library, as a command-line tool, or as an MCP server. Each binds to something different, and each discovers, transports, and authenticates in its own way, which is why comparing them without separating those axes produces bad conclusions. The diagram gives the shape and the table gives the details, before the sections after this one take them apart.</p>
+<p><img data-src="/img/cli-mcp-three-ways-en.png" alt="Three ways to expose the same capability"></p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Library</th>
+<th>CLI</th>
+<th>MCP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Caller</td>
+<td>your own code</td>
+<td>people and agents</td>
+<td>any host</td>
+</tr>
+<tr>
+<td>Discovery</td>
+<td>import statement</td>
+<td><code>--help</code> text</td>
+<td><code>tools/list</code></td>
+</tr>
+<tr>
+<td>Transport</td>
+<td>in-process call</td>
+<td>standard I/O</td>
+<td>stdio or Streamable HTTP</td>
+</tr>
+<tr>
+<td>Auth</td>
+<td>none, caller’s problem</td>
+<td>local credential file</td>
+<td>OAuth 2.1</td>
+</tr>
+<tr>
+<td>Works remotely</td>
+<td>no</td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Composition</td>
+<td>code</td>
+<td>pipes</td>
+<td>model orchestration</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Each binds to something different. A library binds to a language, so a new language means a rewrite. A CLI binds to a machine, and only serves the machine it is installed on. MCP binds to a protocol, so service and caller can sit on opposite sides of a network.</p>
+<p>There is an economics question buried here that gets skipped. Libraries produce an M×N problem: M callers against N capabilities means M×N adapters. MCP collapses that to M+N, since each capability implements the protocol once and each host implements a client once. CLI takes a third route. It does not solve M×N at all; it leans on a public standard that has existed for fifty years, because every machine has a shell and every language can produce an executable.</p>
+<h2 id="4-Six-constraints-for-a-CLI-an-agent-can-use-correctly"><a href="#4-Six-constraints-for-a-CLI-an-agent-can-use-correctly" class="headerlink" title="4. Six constraints for a CLI an agent can use correctly"></a>4. Six constraints for a CLI an agent can use correctly</h2><p>The gap between a CLI a person can use and one an agent uses correctly comes down to six things. A person fills gaps with context an agent does not have, and all an agent gets is the bytes sitting in stdout.</p>
+<p>First, make machine-readable output the default and require an explicit flag for human output. Human reading habits and parser requirements run opposite: people want alignment, color, grouping, and parsers want a stable structure. Emit a small JSON envelope by default and put human formatting behind <code>-o text</code>. Get that direction backwards and every downstream tool ends up held together with regular expressions. I once maintained a build script that mixed a progress bar into stdout alongside the artifact list, which read well to a person and forced the agent consuming it to strip dozens of leading lines before every parse, until a <code>--json</code> flag let us delete all of that regex.</p>
+<p>Second, layer the exit codes. Zero for success is uncontested; all the argument is over how to split failure. Using 1 for everything is the path of least resistance, and the price is that an agent receiving 1 has no idea what happened. The table below is enough in practice.</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>success</td>
+<td>nothing to handle</td>
+</tr>
+<tr>
+<td>1</td>
+<td>business</td>
+<td>server refused; retrying will not help</td>
+</tr>
+<tr>
+<td>2</td>
+<td>validation</td>
+<td>bad arguments; change them</td>
+</tr>
+<tr>
+<td>3</td>
+<td>auth</td>
+<td>not logged in or credentials expired; re-authorize</td>
+</tr>
+<tr>
+<td>4</td>
+<td>network</td>
+<td>timeout or unreachable; safe to retry</td>
+</tr>
+<tr>
+<td>5</td>
+<td>internal</td>
+<td>the tool itself broke; file a bug</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The value is in the retry policy. An agent seeing 3 walks through the login flow, seeing 4 backs off and retries, seeing 1 stops and reports the reason to a human. Give it nothing but 1 and it retries blindly, turning one bad argument into a string of timeouts.</p>
+<p>Third, attach a cause to the error. A human-readable sentence is not enough. A <code>type</code> plus a <code>hint</code> tells the agent what to do next.</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">&#123;</span><br><span class="line">  <span class="attr">"type"</span>: <span class="string">"auth"</span>,</span><br><span class="line">  <span class="attr">"message"</span>: <span class="string">"access_token has expired"</span>,</span><br><span class="line">  <span class="attr">"hint"</span>: <span class="string">"run `orderctl login` first"</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>Fourth, anything that mutates production data needs <code>--dry-run</code>. The semantics are: run argument parsing, authentication, signing, and URL assembly to completion, then print the request that would have been sent without sending it. Agents use this for two-phase execution, previewing first, handing the key arguments to a user for confirmation, then sending the same request without the flag.</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">$ orderctl refund --order 20261205001 --amount 29.90 --dry-run</span><br><span class="line">&#123;<span class="string">"ok"</span>:<span class="literal">true</span>,<span class="string">"dry_run"</span>:<span class="literal">true</span>,<span class="string">"data"</span>:&#123;<span class="string">"method"</span>:<span class="string">"POST"</span>,</span><br><span class="line"> <span class="string">"url"</span>:<span class="string">"https://pay.internal/v1/refunds"</span>,</span><br><span class="line"> <span class="string">"body"</span>:&#123;<span class="string">"order_id"</span>:<span class="string">"20261205001"</span>,<span class="string">"amount"</span>:2990&#125;&#125;&#125;</span><br><span class="line">$ <span class="built_in">echo</span> $?</span><br><span class="line">0</span><br></pre></td></tr></table></figure>
+<p>Fifth, be idempotent or expose an explicit idempotency key. Agents retry with less caution than people do, and a brief network hiccup is enough to trigger a resend. Refunds, orders, and message sends either need to be idempotent by construction or need an <code>--idempotency-key</code> flag so the caller decides the deduplication boundary. The hard case is the response that times out after the server already succeeded, which looks like a failure from the agent’s side, becomes a second refund after the retry, and surfaces at reconciliation.</p>
+<p>Sixth, package the manual with the program. <code>--help</code> is written for people, one line per item with field descriptions crammed together. What an agent needs is documentation it can read as a whole: which subcommand fits which situation, what constraints hold between arguments, how to recover from a failure. Ship that as <code>SKILL.md</code> files inside the package, list them through a <code>skills</code> subcommand, and print the one that matches on demand. That produces a progressive disclosure path where the agent reads the index, judges relevance, and then loads a single document.</p>
+<p>None of the six needs protocol support; they all live in the program’s input and output design. Once they are in place the CLI goes from an opaque box to an interface an agent can plan around. The reverse holds too: a tool that skips them can be functionally perfect and still fail constantly in an agent’s hands, with nothing in the output to explain why.</p>
+<h2 id="5-What-a-minimal-MCP-server-looks-like"><a href="#5-What-a-minimal-MCP-server-looks-like" class="headerlink" title="5. What a minimal MCP server looks like"></a>5. What a minimal MCP server looks like</h2><p>Deliver the same capability over MCP and the code is not large either. With the official TypeScript SDK, a server exposing a single tool runs about thirty lines including imports and blank lines, and the business logic is one call to a function that already exists.</p>
+<figure class="highlight ts"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> &#123; McpServer &#125; <span class="keyword">from</span> <span class="string">'@modelcontextprotocol/sdk/server/mcp.js'</span>;</span><br><span class="line"><span class="keyword">import</span> &#123; StdioServerTransport &#125; <span class="keyword">from</span> <span class="string">'@modelcontextprotocol/sdk/server/stdio.js'</span>;</span><br><span class="line"><span class="keyword">import</span> &#123; z &#125; <span class="keyword">from</span> <span class="string">'zod'</span>;</span><br><span class="line"></span><br><span class="line"><span class="keyword">const</span> server = <span class="keyword">new</span> McpServer(&#123; name: <span class="string">'order-service'</span>, version: <span class="string">'0.1.0'</span> &#125;);</span><br><span class="line"></span><br><span class="line">server.registerTool(</span><br><span class="line">  <span class="string">'refund_order'</span>,</span><br><span class="line">  &#123;</span><br><span class="line">    title: <span class="string">'Issue a refund'</span>,</span><br><span class="line">    description: <span class="string">'Issue a full or partial refund for an order; amount is in cents'</span>,</span><br><span class="line">    inputSchema: &#123;</span><br><span class="line">      <span class="comment">// Order IDs are int64 in the backend and exceed JS safe integers, so pass them as strings</span></span><br><span class="line">      orderId: z.string().regex(<span class="regexp">/^\d+$/</span>).describe(<span class="string">'Order ID, digits only'</span>),</span><br><span class="line">      amountCents: z.number().int().positive().describe(<span class="string">'Refund amount in cents'</span>),</span><br><span class="line">    &#125;,</span><br><span class="line">  &#125;,</span><br><span class="line">  <span class="keyword">async</span> (&#123; orderId, amountCents &#125;) =&gt; &#123;</span><br><span class="line">    <span class="keyword">const</span> r = <span class="keyword">await</span> pay.refund(orderId, amountCents, &#123;</span><br><span class="line">      idempotencyKey: <span class="string">`refund-<span class="subst">$&#123;orderId&#125;</span>`</span>,</span><br><span class="line">    &#125;);</span><br><span class="line">    <span class="keyword">return</span> &#123;</span><br><span class="line">      content: [&#123; <span class="keyword">type</span>: <span class="string">'text'</span>, text: <span class="string">`Refund submitted: <span class="subst">$&#123;r.refundId&#125;</span>`</span> &#125;],</span><br><span class="line">      structuredContent: r,</span><br><span class="line">    &#125;;</span><br><span class="line">  &#125;</span><br><span class="line">);</span><br><span class="line"></span><br><span class="line"><span class="keyword">await</span> server.connect(<span class="keyword">new</span> StdioServerTransport());</span><br></pre></td></tr></table></figure>
+<p>Two details are worth pointing out. <code>registerTool</code> is the current spelling; the older <code>server.tool(...)</code> is marked deprecated in 1.x, so code copied from older tutorials still runs and still warns, which is how I found out when I first followed the official quickstart. The return value carries <code>content</code> as text for humans and for the model, and <code>structuredContent</code> as the structured result validated against <code>outputSchema</code>. Provide both and let the client take what it needs.</p>
+<p>For a host to find the server at all, the project root needs an <code>.mcp.json</code> naming the command to start it. When the host loads that config, it runs the command.</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">&#123;</span><br><span class="line">  <span class="attr">"mcpServers"</span>: &#123;</span><br><span class="line">    <span class="attr">"order-service"</span>: &#123;</span><br><span class="line">      <span class="attr">"command"</span>: <span class="string">"node"</span>,</span><br><span class="line">      <span class="attr">"args"</span>: [<span class="string">"dist/order-server.js"</span>]</span><br><span class="line">    &#125;</span><br><span class="line">  &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>Three lines of actual information, and they put stdio transport on the ground: <code>command</code> plus <code>args</code> is one spawn, and what the host does is indistinguishable from a shell running a command.</p>
+<p>In production, a single call looks like this on the wire. The client starts with discovery to learn the versions and capabilities the server supports, and every later request carries the same <code>_meta</code>, because the protocol is stateless and the server will not remember anything on your behalf.</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line">&#123;</span><br><span class="line">  <span class="attr">"jsonrpc"</span>: <span class="string">"2.0"</span>,</span><br><span class="line">  <span class="attr">"id"</span>: <span class="number">1</span>,</span><br><span class="line">  <span class="attr">"method"</span>: <span class="string">"server/discover"</span>,</span><br><span class="line">  <span class="attr">"params"</span>: &#123;</span><br><span class="line">    <span class="attr">"_meta"</span>: &#123;</span><br><span class="line">      <span class="attr">"io.modelcontextprotocol/protocolVersion"</span>: <span class="string">"2026-07-28"</span>,</span><br><span class="line">      <span class="attr">"io.modelcontextprotocol/clientInfo"</span>: &#123; <span class="attr">"name"</span>: <span class="string">"example-client"</span>, <span class="attr">"version"</span>: <span class="string">"1.0.0"</span> &#125;,</span><br><span class="line">      <span class="attr">"io.modelcontextprotocol/clientCapabilities"</span>: &#123; <span class="attr">"elicitation"</span>: &#123;&#125; &#125;</span><br><span class="line">    &#125;</span><br><span class="line">  &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>Those three fields in <code>_meta</code> are the cost and the payoff of statelessness. The cost is a few dozen bytes repeated on every request. The payoff is that a server holds no connection-level state, so one process serves any number of clients and load balancing and horizontal scaling return to being ordinary web service problems. Discovery is followed by the actual call, <code>tools/call</code>, with arguments matching <code>inputSchema</code>.</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line">&#123;</span><br><span class="line">  <span class="attr">"jsonrpc"</span>: <span class="string">"2.0"</span>,</span><br><span class="line">  <span class="attr">"id"</span>: <span class="number">2</span>,</span><br><span class="line">  <span class="attr">"method"</span>: <span class="string">"tools/call"</span>,</span><br><span class="line">  <span class="attr">"params"</span>: &#123;</span><br><span class="line">    <span class="attr">"name"</span>: <span class="string">"refund_order"</span>,</span><br><span class="line">    <span class="attr">"arguments"</span>: &#123; <span class="attr">"orderId"</span>: <span class="string">"20261205001"</span>, <span class="attr">"amountCents"</span>: <span class="number">2990</span> &#125;,</span><br><span class="line">    <span class="attr">"_meta"</span>: &#123; <span class="attr">"io.modelcontextprotocol/protocolVersion"</span>: <span class="string">"2026-07-28"</span> &#125;</span><br><span class="line">  &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>This is far more verbose than one shell command, and it buys something a CLI cannot offer: the caller never needs to know which machine the service runs on. Start the same server with <code>StdioServerTransport</code> and it is a local child process. Swap in <code>StreamableHTTPServerTransport</code> and it is a remote service. Tool definitions and call semantics do not change by a single character.</p>
+<h2 id="6-stdio-transport-is-just-starting-a-child-process"><a href="#6-stdio-transport-is-just-starting-a-child-process" class="headerlink" title="6. stdio transport is just starting a child process"></a>6. stdio transport is just starting a child process</h2><p>The ability to swap in a remote transport without touching a line of code comes from something plainer than it sounds. The spec lists stdio as one of two transports, which reads as though local use needs an implementation of its own. That was my reading too, until the SDK source showed it spawning a child process along the same path a shell takes.</p>
+<p><img data-src="/img/cli-mcp-same-process-en.png" alt="stdio transport: the client starts a child process, exactly as a shell starts a command"></p>
+<p>The stdio transport forks a child process, writes JSON-RPC frames to its stdin, and reads them back from its stdout. A shell executing a command forks a child process, puts arguments in argv, and reads results from stdout. Beyond what flows through the streams, the two are identical at the operating system level, down to how the process lifecycle is managed.</p>
+<p>The specification has one sentence that draws the boundary cleanly: local MCP servers using the STDIO transport typically serve a single MCP client, while remote servers using Streamable HTTP typically serve many. The first half confirms the observation above. The second half marks out the territory MCP actually owns.</p>
+<p>Three conclusions follow. First, locally, MCP and CLI are equivalent in capability, so the choice is an engineering preference rather than a functional one. Second, MCP’s protocol overhead is pure expenditure in the local case, since a local server does nothing a CLI could not do while skipping a JSON-RPC layer. Third, everywhere MCP is genuinely irreplaceable is remote: a cloud agent has no shell, an agent in a browser has no filesystem, and a process on mobile does not even have permission to fork.</p>
+<h2 id="7-How-much-context-tool-definitions-consume"><a href="#7-How-much-context-tool-definitions-consume" class="headerlink" title="7. How much context tool definitions consume"></a>7. How much context tool definitions consume</h2><p>On cost, the two sides have the problem pointing in opposite directions. MCP’s structure requires tool definitions to be injected whole at session start: the client calls <code>tools/list</code> to get every tool’s name, description, and input schema, and all of it has to reach the context for the model to know what is available.</p>
+<p><img data-src="/img/cli-mcp-token-economics-en.png" alt="Load everything versus load on demand"></p>
+<p>With a handful of tools this is fine. With many it becomes a fixed tax. GitHub’s MCP server exposes 43 tools averaging 4,026 tokens of description each, which puts roughly 173,000 tokens of tool listing into context, carried again on every turn.</p>
+<p>Two public figures are more dramatic still. ScaleKit’s testing put the cost of the same operation over MCP at 17 times the CLI cost. Perplexity’s CTO said MCP consumed as much as 72 percent of their context window. Both describe the same phenomenon: once tool count grows, full injection stops being affordable.</p>
+<p>MCP has two answers. Tool Search splits tool selection into two stages, retrieving matching tools from the user’s intent and sending only those into context, which the official numbers put at over 85 percent fewer tokens with no drop in selection accuracy. Programmatic tool calling goes further, exposing MCP servers as code APIs so the agent writes code to call them and intermediate results never enter context. I covered both in <a href="/2026/04/03/076_mcp-future-perspective/">Is MCP Dying?</a> and will not repeat the argument here.</p>
+<p>CLI does not have this problem, or has it in a different shape. <code>--help</code> is optional, not obligatory. An agent reads it when it does not know which subcommand exists, and reads it again if it forgets, so the cost is per use rather than per session. <code>SKILL.md</code> runs on the same logic: names and descriptions in the index are light, and the body is printed only when needed.</p>
+<p>One comparison gives the scale. Take the same “create an order” capability. Over MCP it needs a schema in context first, fields plus types plus constraints plus descriptions, several hundred tokens at minimum and more as fields accumulate. Over CLI it is <code>orderctl create --help</code>, returning a hundred words of usage, read once and used once. Both are rough estimates, but the order-of-magnitude gap is not in doubt.</p>
+<h2 id="8-Discovery-is-converging"><a href="#8-Discovery-is-converging" class="headerlink" title="8. Discovery is converging"></a>8. Discovery is converging</h2><p>Read the last two sections and the obvious conclusion is that this is a cost difference and each side optimizes independently. That was my reading too, until I went through the July 2026 revision and found both sides changing the same thing. Discovery says more about where this is going than any of the cost numbers.</p>
+<p><img data-src="/img/cli-mcp-skill-convergence-en.png" alt="Two discovery paths converging on one file"></p>
+<p>In the July 2026 revision, skills became an official MCP extension under <code>io.modelcontextprotocol/skills</code>, with SEP-2640 reaching Final. It defines two methods: <code>skills/list</code> for available skills and <code>skills/get</code> for metadata, with the skill body retrieved through <code>resources/read</code>. A skill itself is a directory holding a <code>SKILL.md</code> and optional supporting files, following the Agent Skills specification.</p>
+<p>The significance is in the carrier. When the CLI side embedded <code>SKILL.md</code>, it used the filesystem. MCP introduces the same concept through the resource primitive. The directory layout matches, the <code>name</code> and <code>description</code> frontmatter matches, and so does the loading order: read the index, judge relevance, load the body. They separate only at that last step, where MCP routes the read through the host’s skill-loading path and may require user approval, while a CLI has no such gate and simply reads the file.</p>
+<p>Tool discovery gets the same answer from both forms, differing only in delivery: CLI reads from a local file, MCP reads through <code>resources/read</code>. The convergence is not a coincidence. Once tools multiply, full injection must fail, and the remaining options are retrieval-style disclosure and document-style disclosure. Retrieval-style is the Tool Search route, filtering by index and similarity. Document-style is the <code>SKILL.md</code> route, relying on the model to judge which document to read. Both end up needing the same two-stage structure of browsing an index and then reading a body, and that structure is precisely <code>skills/list</code> plus <code>skills/get</code>. The carrier can change; the loading order cannot.</p>
+<h2 id="9-Where-each-one-cannot-reach"><a href="#9-Where-each-one-cannot-reach" class="headerlink" title="9. Where each one cannot reach"></a>9. Where each one cannot reach</h2><p>Both forms have hard limits, and they sit in opposite directions. CLI cannot reach the cloud: a cloud agent runs in a container with no user shell, no user credential files, and no user network. Stuffing a CLI into a container to make it work means replicating the user’s machine up there, and then credential sync, environment variables, and file paths all need reworking at a cost higher than exposing an HTTP endpoint directly.</p>
+<p>MCP cannot reach high-frequency mechanical work. One <code>tools/call</code> involves model judgment, argument generation, and result write-back, each a complete inference round trip. A task needing thousands of iterations, such as renaming a hundred thousand records or running multiple filtering passes over logs, becomes unaffordable over MCP. That work is one pipeline away with a CLI, and the intermediate results never enter context at all.</p>
+<p>The gray area in between is expanding. MCP’s programmatic tool calling lets agents write batched code, effectively moving loops out of inference. CLI output grows more standard as <code>--json</code> becomes the norm and error structures grow regular, effectively moving toward a structured protocol. Each is learning the other’s strengths.</p>
+<p>When choosing, I ask three questions. Does this capability need to be called from the cloud? If yes, use MCP, otherwise keep going. Is it used a few times a day or a few thousand times an hour? High frequency means CLI. Will teams who know nothing about your code integrate against it? If so, put MCP and its protocol on the table, and if it is only for your own people, a well-designed CLI is the cheapest correct answer. My own projects keep both, with local tooling entirely on CLI and only the externally exposed capabilities wrapped as MCP servers.</p>
+<p>CLI wins on the economics of a single call; MCP wins on the availability of an interface. The first leans on a process contract unchanged in fifty years, the second on writing version, capability, discovery, and authorization into the message itself. They will coexist for a long time, because their optimization targets were never the same to begin with.</p>
+
+    </div>
+
+    
+    
+    
+
+      <footer class="post-footer">
+          
+          <div class="post-tags">
+              <a href="/tags/MCP/" rel="tag"><i class="fa fa-tag"></i> MCP</a>
+              <a href="/tags/CLI/" rel="tag"><i class="fa fa-tag"></i> CLI</a>
+          </div>
+
+        
+<div class="post-share">
+  <!-- 自定义分享按钮 -->
+  <div class="share-title">分享到</div>
+  <div class="custom-share-btns">
+    <button class="cs-btn cs-btn-qrcode" onclick="openShareModal()">
+      <span class="cs-icon">📱</span>
+      <span class="cs-label">二维码</span>
+    </button>
+    <button class="cs-btn cs-btn-copy" id="csCopyBtn" onclick="copyPageUrl()">
+      <span class="cs-icon">🔗</span>
+      <span class="cs-label" id="csCopyLabel">复制链接</span>
+    </button>
+  </div>
+
+  <!-- 二维码弹窗 -->
+  <div class="cs-modal-overlay" id="csModalOverlay" onclick="closeShareModal(event)">
+    <div class="cs-modal" onclick="event.stopPropagation()">
+      <button class="cs-modal-close" onclick="closeShareModal()">&times;</button>
+      <div class="cs-modal-title" id="csModalTitle">扫描二维码分享</div>
+      <div class="cs-modal-hint" id="csModalHint"></div>
+      <div class="cs-qrcode" id="csQrcode"></div>
+      <button class="cs-copy-img-btn" id="csCopyImgBtn" onclick="copyQrcodeImage()">
+        <span id="csCopyImgLabel">📋 复制为图片</span>
+      </button>
+      <div class="cs-modal-url" id="csModalUrl"></div>
+    </div>
+  </div>
+
+  <!-- 原有 social-share.js -->
+  <div class="social-share" data-sites="wechat,weibo,qzone,qq,douban"></div>
+</div>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/social-share.js@1.0.16/dist/css/share.min.css">
+<script pjax src="https://cdn.jsdelivr.net/npm/social-share.js@1.0.16/dist/js/social-share.min.js"></script>
+<script pjax src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+
+<style>
+/* 自定义分享按钮 */
+.custom-share-btns {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.cs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  border: 1px solid #e0e0e0;
+  border-radius: 20px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  color: #555;
+  transition: all 0.2s ease;
+  outline: none;
+}
+.cs-btn:hover {
+  border-color: #2563eb;
+  color: #2563eb;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.15);
+}
+.cs-btn:active { transform: scale(0.96); }
+.cs-btn-qrcode:hover { border-color: #2563eb; color: #2563eb; }
+.cs-btn-copy:hover { border-color: #f59e0b; color: #f59e0b; box-shadow: 0 2px 8px rgba(245, 158, 11, 0.15); }
+.cs-icon { font-size: 16px; line-height: 1; }
+.cs-label { white-space: nowrap; }
+
+/* 弹窗 */
+.cs-modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 9999;
+  justify-content: center;
+  align-items: center;
+  backdrop-filter: blur(2px);
+}
+.cs-modal-overlay.active { display: flex; }
+.cs-modal {
+  background: #fff;
+  border-radius: 16px;
+  padding: 28px 32px 24px;
+  max-width: 340px;
+  width: 90%;
+  text-align: center;
+  position: relative;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  animation: csFadeIn 0.2s ease;
+}
+@keyframes csFadeIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+.cs-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  border: none;
+  background: none;
+  font-size: 22px;
+  color: #999;
+  cursor: pointer;
+  line-height: 1;
+  padding: 4px 8px;
+}
+.cs-modal-close:hover { color: #333; }
+.cs-modal-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-bottom: 6px;
+}
+.cs-modal-hint {
+  font-size: 13px;
+  color: #888;
+  margin-bottom: 18px;
+  line-height: 1.5;
+}
+.cs-qrcode {
+  display: inline-block;
+  padding: 12px;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  margin-bottom: 14px;
+}
+.cs-qrcode img { display: block; }
+.cs-copy-img-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 16px;
+  margin-bottom: 14px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 13px;
+  color: #555;
+  transition: all 0.2s;
+}
+.cs-copy-img-btn:hover {
+  border-color: #2563eb;
+  color: #2563eb;
+  background: #f0f4ff;
+}
+.cs-copy-img-btn:active { transform: scale(0.96); }
+.cs-modal-url {
+  font-size: 12px;
+  color: #aaa;
+  word-break: break-all;
+  line-height: 1.5;
+  max-width: 100%;
+}
+
+/* 暗色主题适配 */
+@media (prefers-color-scheme: dark) {
+  .cs-btn {
+    background: #1e293b;
+    border-color: #334155;
+    color: #cbd5e1;
+  }
+  .cs-btn:hover {
+    border-color: #60a5fa;
+    color: #60a5fa;
+  }
+  .cs-btn-copy:hover { border-color: #fbbf24; color: #fbbf24; }
+  .cs-modal {
+    background: #1e293b;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  }
+  .cs-modal-title { color: #e2e8f0; }
+  .cs-modal-hint { color: #94a3b8; }
+  .cs-qrcode { border-color: #334155; }
+  .cs-modal-close { color: #64748b; }
+  .cs-modal-close:hover { color: #e2e8f0; }
+  .cs-modal-url { color: #64748b; }
+  .cs-copy-img-btn {
+    background: #0f172a;
+    border-color: #475569;
+    color: #cbd5e1;
+  }
+  .cs-copy-img-btn:hover {
+    border-color: #60a5fa;
+    color: #60a5fa;
+    background: #1e293b;
+  }
+}
+
+/* 移动端 */
+@media (max-width: 500px) {
+  .custom-share-btns { gap: 8px; }
+  .cs-btn { padding: 7px 14px; font-size: 13px; }
+  .cs-modal { padding: 22px 20px 18px; }
+}
+</style>
+
+<script pjax>
+(function() {
+  var qrcodeInstance = null;
+
+  window.openShareModal = function() {
+    var overlay = document.getElementById('csModalOverlay');
+    var title = document.getElementById('csModalTitle');
+    var hint = document.getElementById('csModalHint');
+    var qrcodeEl = document.getElementById('csQrcode');
+    var urlEl = document.getElementById('csModalUrl');
+    var pageUrl = window.location.href;
+
+    title.textContent = '扫描二维码分享';
+    hint.textContent = '用手机扫码即可在手机上打开本篇文章';
+    urlEl.textContent = pageUrl;
+
+    // 清除旧二维码
+    qrcodeEl.innerHTML = '';
+
+    // 生成新二维码
+    if (typeof QRCode !== 'undefined') {
+      qrcodeInstance = new QRCode(qrcodeEl, {
+        text: pageUrl,
+        width: 200,
+        height: 200,
+        colorDark: '#1a1a2e',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    overlay.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  };
+
+  window.closeShareModal = function(e) {
+    if (e && e.target !== e.currentTarget && e.type === 'click') return;
+    var overlay = document.getElementById('csModalOverlay');
+    overlay.classList.remove('active');
+    document.body.style.overflow = '';
+  };
+
+  // ESC 关闭
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      var overlay = document.getElementById('csModalOverlay');
+      if (overlay.classList.contains('active')) {
+        overlay.classList.remove('active');
+        document.body.style.overflow = '';
+      }
+    }
+  });
+
+  window.copyPageUrl = function() {
+    var btn = document.getElementById('csCopyBtn');
+    var label = document.getElementById('csCopyLabel');
+    var pageUrl = window.location.href;
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(pageUrl).then(function() {
+        showCopied(btn, label);
+      }).catch(function() {
+        fallbackCopy(pageUrl, btn, label);
+      });
+    } else {
+      fallbackCopy(pageUrl, btn, label);
+    }
+  };
+
+  function fallbackCopy(text, btn, label) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showCopied(btn, label); }
+    catch(e) { label.textContent = '复制失败'; }
+    document.body.removeChild(ta);
+  }
+
+  function showCopied(btn, label) {
+    label.textContent = '✅ 已复制';
+    btn.classList.add('cs-copied');
+    setTimeout(function() {
+      label.textContent = '复制链接';
+      btn.classList.remove('cs-copied');
+    }, 2000);
+  }
+
+  window.copyQrcodeImage = function() {
+    var btn = document.getElementById('csCopyImgBtn');
+    var label = document.getElementById('csCopyImgLabel');
+    var qrcodeEl = document.getElementById('csQrcode');
+    var canvas = qrcodeEl.querySelector('canvas');
+
+    if (!canvas) {
+      // qrcodejs 可能用 img 标签渲染，尝试从 img 获取
+      var img = qrcodeEl.querySelector('img');
+      if (img) {
+        // 创建 canvas 从 img 绘制
+        canvas = document.createElement('canvas');
+        canvas.width = img.width || 200;
+        canvas.height = img.height || 200;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+      }
+    }
+
+    if (!canvas) { label.textContent = '❌ 生成失败'; return; }
+
+    canvas.toBlob(function(blob) {
+      if (!blob) { label.textContent = ' 生成失败'; return; }
+
+      if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
+        var item = new ClipboardItem({ 'image/png': blob });
+        navigator.clipboard.write([item]).then(function() {
+          label.textContent = '✅ 已复制';
+          setTimeout(function() { label.textContent = ' 复制为图片'; }, 2000);
+        }).catch(function() {
+          label.textContent = '❌ 复制失败';
+          setTimeout(function() { label.textContent = '📋 复制为图片'; }, 2000);
+        });
+      } else {
+        // fallback: 下载图片
+        var url = canvas.toDataURL('image/png');
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'qrcode.png';
+        a.click();
+        label.textContent = '️ 已下载';
+        setTimeout(function() { label.textContent = '📋 复制为图片'; }, 2000);
+      }
+    }, 'image/png');
+  };
+})();
+</script>
+
+
+        
+
+
+        
+    <div class="post-nav">
+      <div class="post-nav-item">
+    <a href="/en/2026/11/08/110_programmer-entrepreneurship-sales-first-en/" rel="prev" title="Your First Step as a Founder Isn't Code">
+      <i class="fa fa-chevron-left"></i> Your First Step as a Founder Isn't Code
+    </a></div>
+      <div class="post-nav-item"></div>
+    </div>
+      </footer>
+    
+  </article>
+  
+  
+  
+
+  </div>
+
+
+          </div>
+          
+    <div class="comments" id="valine-comments"></div>
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          Table of Contents
+        </li>
+        <li class="sidebar-nav-overview">
+          Overview
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel">
+          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#1-A-CLI-is-a-process-contract"><span class="nav-number">1.</span> <span class="nav-text">1. A CLI is a process contract</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#2-MCP-is-a-message-contract"><span class="nav-number">2.</span> <span class="nav-text">2. MCP is a message contract</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#3-One-capability-three-delivery-methods"><span class="nav-number">3.</span> <span class="nav-text">3. One capability, three delivery methods</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#4-Six-constraints-for-a-CLI-an-agent-can-use-correctly"><span class="nav-number">4.</span> <span class="nav-text">4. Six constraints for a CLI an agent can use correctly</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#5-What-a-minimal-MCP-server-looks-like"><span class="nav-number">5.</span> <span class="nav-text">5. What a minimal MCP server looks like</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#6-stdio-transport-is-just-starting-a-child-process"><span class="nav-number">6.</span> <span class="nav-text">6. stdio transport is just starting a child process</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#7-How-much-context-tool-definitions-consume"><span class="nav-number">7.</span> <span class="nav-text">7. How much context tool definitions consume</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#8-Discovery-is-converging"><span class="nav-number">8.</span> <span class="nav-text">8. Discovery is converging</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#9-Where-each-one-cannot-reach"><span class="nav-number">9.</span> <span class="nav-text">9. Where each one cannot reach</span></a></li></ol></div>
+      </div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="Zou Rongsheng"
+      src="/images/avatar.jpg">
+  <p class="site-author-name" itemprop="name">Zou Rongsheng</p>
+  <div class="site-description" itemprop="description"></div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">224</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+            <a href="/categories/">
+          
+        <span class="site-state-item-count">29</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+            <a href="/tags/">
+          
+        <span class="site-state-item-count">93</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author motion-element">
+      <span class="links-of-author-item">
+        <a href="https://github.com/donehub" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;donehub" rel="noopener" target="_blank"><i class="fa fa-fw fa-github"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="https://gitlab.com/donelab" title="GitLab → https:&#x2F;&#x2F;gitlab.com&#x2F;donelab" rel="noopener" target="_blank"><i class="fa fa-fw fa-gitlab"></i>GitLab</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="mailto:stablecarter@gmail.com" title="E-Mail → mailto:stablecarter@gmail.com" rel="noopener" target="_blank"><i class="fa fa-fw fa-envelope"></i>E-Mail</a>
+      </span>
+  </div>
+
+
+
+      </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+  
+  <div class="languages" style="display: none;">
+    <label class="lang-select-label">
+      <i class="fa fa-language"></i>
+      <span>English</span>
+      <i class="fa fa-angle-up" aria-hidden="true"></i>
+    </label>
+    <select class="lang-select" data-canonical="">
+      
+        <option value="zh-CN" data-href="/2026/12/12/111_cli-and-mcp-how-tools-reach-an-agent/index.html" selected="">
+          中文
+        </option>
+      
+        <option value="en" data-href="/en/2026/12/12/111_cli-and-mcp-how-tools-reach-an-agent-en/index.html" selected="">
+          English
+        </option>
+      
+    </select>
+  </div>
+
+        
+
+<div class="copyright">
+  
+  &copy; 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-user"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">Zou Rongsheng</span>
+</div>
+
+        
+<div class="busuanzi-count">
+  <script pjax async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    <span class="post-meta-item" id="busuanzi_container_site_uv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-user"></i>
+      </span>
+      <span class="site-uv" title="总访客量">
+        <span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-eye"></i>
+      </span>
+      <span class="site-pv" title="总访问量">
+        <span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+</div>
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+  <script src="/lib/anime.min.js"></script>
+  <script src="//cdn.jsdelivr.net/gh/theme-next/theme-next-pjax@0/pjax.min.js"></script>
+  <script src="//cdn.jsdelivr.net/npm/jquery@3/dist/jquery.min.js"></script>
+  <script src="//cdn.jsdelivr.net/gh/fancyapps/fancybox@3/dist/jquery.fancybox.min.js"></script>
+  <script src="//cdn.jsdelivr.net/npm/lozad@1/dist/lozad.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/muse.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+  <script>
+var pjax = new Pjax({
+  selectors: [
+    'head title',
+    '#page-configurations',
+    '.content-wrap',
+    '.post-toc-wrap',
+    '.languages',
+    '#pjax'
+  ],
+  switches: {
+    '.post-toc-wrap': Pjax.switches.innerHTML
+  },
+  analytics: false,
+  cacheBust: false,
+  scrollTo : !CONFIG.bookmark.enable
+});
+
+window.addEventListener('pjax:success', () => {
+  document.querySelectorAll('script[pjax], script#page-configurations, #pjax script').forEach(element => {
+    var code = element.text || element.textContent || element.innerHTML || '';
+    var parent = element.parentNode;
+    parent.removeChild(element);
+    var script = document.createElement('script');
+    if (element.id) {
+      script.id = element.id;
+    }
+    if (element.className) {
+      script.className = element.className;
+    }
+    if (element.type) {
+      script.type = element.type;
+    }
+    if (element.src) {
+      script.src = element.src;
+      // Force synchronous loading of peripheral JS.
+      script.async = false;
+    }
+    if (element.getAttribute('pjax') !== null) {
+      script.setAttribute('pjax', '');
+    }
+    if (code !== '') {
+      script.appendChild(document.createTextNode(code));
+    }
+    parent.appendChild(script);
+  });
+  NexT.boot.refresh();
+  // Define Motion Sequence & Bootstrap Motion.
+  if (CONFIG.motion.enable) {
+    NexT.motion.integrator
+      .init()
+      .add(NexT.motion.middleWares.subMenu)
+      .add(NexT.motion.middleWares.postList)
+      .bootstrap();
+  }
+  NexT.utils.updateSidebarPosition();
+});
+</script>
+
+
+
+
+  
+  <script pjax>
+    (function(){
+      var bp = document.createElement('script');
+      var curProtocol = window.location.protocol.split(':')[0];
+      bp.src = (curProtocol === 'https') ? 'https://zz.bdstatic.com/linksubmit/push.js' : 'http://push.zhanzhang.baidu.com/push.js';
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(bp, s);
+    })();
+  </script>
+
+
+
+
+  
+<script src="/js/local-search.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <div id="pjax">
+  
+
+  
+
+  
+
+
+<script>
+NexT.utils.loadComments(document.querySelector('#valine-comments'), () => {
+  NexT.utils.getScript('//unpkg.com/valine/dist/Valine.min.js', () => {
+    var GUEST = ['nick', 'mail', 'link'];
+    var guest = 'nick,mail,link';
+    guest = guest.split(',').filter(item => {
+      return GUEST.includes(item);
+    });
+    new Valine({
+      el         : '#valine-comments',
+      verify     : false,
+      notify     : false,
+      appId      : 'e1rlrL10LAnwowqgQjT6zsWH-gzGzoHsz',
+      appKey     : 'WwnfQwCHnYIEshkQjuCm5qmR',
+      placeholder: "Just go go",
+      avatar     : 'mm',
+      meta       : guest,
+      pageSize   : '10' || 10,
+      visitor    : false,
+      lang       : 'en',
+      path       : location.pathname,
+      recordIP   : false,
+      serverURLs : ''
+    });
+  }, window.Valine);
+});
+</script>
+
+    </div>
+</body>
+</html>
