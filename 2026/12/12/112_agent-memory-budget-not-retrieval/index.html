@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 4.2.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/avicon.jpg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-16x16-next">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next">
+  <link rel="mask-icon" href="/images/avicon.jpg" color="#222">
+  <meta name="google-site-verification" content="8GnrAdfl7gO-GxPzgsB1kmX6vAeJLAX8B8-vFdpAmi4">
+  <meta name="baidu-site-verification" content="codeva-WylAz2Lt8x">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/font-awesome.min.css">
+  <link rel="stylesheet" href="//cdn.jsdelivr.net/gh/fancyapps/fancybox@3/dist/jquery.fancybox.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"donehub.github.io","root":"/","scheme":"Mist","version":"7.7.2","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":true},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":true,"mediumzoom":false,"lazyload":true,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+  </script>
+
+  <meta name="description" content="同一款游戏，同一个开局。Claude Sonnet 3.7 玩到一万步左右，记忆里已经攒下 413 个文件、散在 225 个文件夹，最终拿到一枚徽章；Claude Fable 5 的记忆只有两个子目录、九个文件，外加一个顶层文件，这一局打通了。另一条产品线上，Hermes Agent 把全部记忆压进两个文件，硬上限 2200 个字符；Claude Code 允许它的记忆索引占满 25KB。四个数字">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Agent 记忆：不是检索问题，是预算问题">
+<meta property="og:url" content="https://donehub.github.io/2026/12/12/112_agent-memory-budget-not-retrieval/index.html">
+<meta property="og:site_name" content="DoneHub">
+<meta property="og:description" content="同一款游戏，同一个开局。Claude Sonnet 3.7 玩到一万步左右，记忆里已经攒下 413 个文件、散在 225 个文件夹，最终拿到一枚徽章；Claude Fable 5 的记忆只有两个子目录、九个文件，外加一个顶层文件，这一局打通了。另一条产品线上，Hermes Agent 把全部记忆压进两个文件，硬上限 2200 个字符；Claude Code 允许它的记忆索引占满 25KB。四个数字">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://donehub.github.io/img/pokemon-memory-compare.png">
+<meta property="og:image" content="https://donehub.github.io/img/agent-memory-hierarchy.png">
+<meta property="og:image" content="https://donehub.github.io/img/wiki-scaling.png">
+<meta property="og:image" content="https://donehub.github.io/img/agent-memory-three-costs.png">
+<meta property="og:image" content="https://donehub.github.io/img/codebuddy-claude-mapping.png">
+<meta property="article:published_time" content="2026-12-11T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-13T03:27:09.157Z">
+<meta property="article:author" content="Zou Rongsheng">
+<meta property="article:tag" content="Agent">
+<meta property="article:tag" content="Context">
+<meta property="article:tag" content="记忆">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://donehub.github.io/img/pokemon-memory-compare.png">
+
+<link rel="canonical" href="https://donehub.github.io/2026/12/12/112_agent-memory-budget-not-retrieval/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'zh-CN'
+  };
+</script>
+<style>
+/* Header Language Switcher */
+.menu-item-languages { position: relative; cursor: pointer; }
+.lang-switch-btn {
+  display: flex; align-items: center; gap: 4px;
+  color: inherit; text-decoration: none; font-size: 14px;
+  line-height: 20px; padding: 0; border: none; background: none; cursor: pointer;
+  font-family: inherit;
+}
+.lang-switch-btn:hover { color: #fc6423; }
+.lang-switch-btn .fa { font-size: 16px; }
+.lang-dropdown {
+  display: none; position: absolute; top: 100%; right: 0;
+  background: #fff; border: 1px solid #ddd; border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12); min-width: 120px;
+  z-index: 1000; overflow: hidden; padding-top: 4px;
+}
+.menu-item-languages:hover .lang-dropdown { display: block; }
+.lang-dropdown a {
+  display: block; padding: 8px 16px; color: #555;
+  text-decoration: none; font-size: 14px; white-space: nowrap;
+  transition: background 0.15s;
+}
+.lang-dropdown a:hover { background: #f5f5f5; color: #222; }
+.lang-dropdown a.active { color: #fc6423; font-weight: 600; }
+@media (max-width: 767px) {
+  .menu-item-languages { margin-top: 5px; }
+  .lang-dropdown { position: static; box-shadow: none; border: none; padding-left: 20px; }
+  .menu-item-languages:hover .lang-dropdown { display: block; }
+}
+</style>
+<script>
+(function() {
+  // Hexo pushes its theme-strings fallback into config.language in place
+  // (theme/index.js), so `default` shows up here too and must be dropped.
+  var LANGS = [].concat(["zh-CN","en","default"]).filter(function(lang) {
+    return lang && lang !== 'default';
+  });
+  var DEFAULT_LANG = LANGS[0];
+  var STORAGE_KEY = 'donehub_lang';
+
+  function storeLang(lang) {
+    try { localStorage.setItem(STORAGE_KEY, lang); } catch(e) {}
+  }
+
+  function getStoredLang() {
+    try { return localStorage.getItem(STORAGE_KEY); } catch(e) { return null; }
+  }
+
+  function detectBrowserLang() {
+    var raw = (navigator.language || navigator.userLanguage || '').toLowerCase();
+    return (LANGS.indexOf('en') !== -1 && raw.indexOf('en') === 0) ? 'en' : DEFAULT_LANG;
+  }
+
+  function siteRoot() {
+    // CONFIG is defined at the end of <body>, so it is still undefined while
+    // this script parses; the redirect below falls back to the site root.
+    var value = (typeof CONFIG !== 'undefined' && CONFIG.root) || '/';
+    if (value.charAt(0) !== '/') value = '/' + value;
+    return value.charAt(value.length - 1) === '/' ? value : value + '/';
+  }
+
+  // Site root is stripped from every path we manipulate, and put back on the way out.
+  function stripRoot(path) {
+    var root = siteRoot();
+    if (root !== '/' && path.indexOf(root) === 0) return '/' + path.slice(root.length);
+    return path;
+  }
+
+  function addRoot(path) {
+    var root = siteRoot();
+    return root === '/' ? path : root.replace(/\/$/, '') + path;
+  }
+
+  /**
+   * Language of a path, read from its prefix.
+   *
+   * The URL is the only trustworthy source here: pjax swaps page content
+   * without re-rendering <head>, so anything baked into the markup at build
+   * time keeps describing whichever page was loaded first in the tab.
+   */
+  function languageOf(path) {
+    var segments = path.split('/');
+    if (segments.length > 1 && LANGS.indexOf(segments[1]) !== -1) return segments[1];
+    return DEFAULT_LANG;
+  }
+
+  /**
+   * Counterpart of `path` in `lang`. Mirrors the `i18n_path` helper: swaps the
+   * language prefix and adds/removes the `-en` slug suffix that English post
+   * files carry, so /2026/09/25/foo/ ↔ /en/2026/09/25/foo-en/.
+   */
+  function translatePath(path, lang) {
+    var hasIndex = /\/index\.html$/.test(path);
+    var work = hasIndex ? path.replace(/index\.html$/, '') : path;
+    if (work === '') work = '/';
+
+    var currentLang = languageOf(work);
+    if (currentLang !== DEFAULT_LANG) {
+      work = work.slice(currentLang.length + 1) || '/';
+      if (work.charAt(0) !== '/') work = '/' + work;
+    }
+
+    var isPost = /^\/?\d{4}\/\d{2}\/\d{2}\//.test(work);
+    var target;
+    if (lang === DEFAULT_LANG) {
+      target = isPost ? work.replace(/-en(\/?)$/, '$1') : work;
+    } else if (isPost) {
+      target = '/' + lang + (/-en\/?$/.test(work) ? work : work.replace(/(\/?)$/, '-en$1'));
+    } else {
+      target = '/' + lang + work;
+    }
+
+    if (hasIndex) target = target.replace(/\/$/, '') + '/index.html';
+    return addRoot(target);
+  }
+
+  /**
+   * Rewrite the header links for the page we are actually on.
+   *
+   * The header sits outside every container pjax swaps, and pjax intercepts all
+   * in-site link clicks, so these links keep the URLs baked into the first page
+   * loaded in the tab. Without this, picking a language on /archives/ navigates
+   * to the language version of whatever page started the session.
+   */
+  function refreshHeaderLinks() {
+    var path = stripRoot(window.location.pathname);
+    var current = languageOf(path);
+
+    var options = document.querySelectorAll('.lang-dropdown a[data-lang]');
+    var label = document.querySelector('.lang-current');
+    for (var i = 0; i < options.length; i++) {
+      var lang = options[i].getAttribute('data-lang');
+      options[i].setAttribute('href', translatePath(path, lang));
+      options[i].classList.toggle('active', lang === current);
+      if (label && lang === current) {
+        label.textContent = options[i].textContent.replace(/^\s+|\s+$/g, '');
+      }
+    }
+
+    // The language dropdown lives inside a `.menu-item` itself, so it has to be
+    // excluded here: prefixing its links with the current language would undo
+    // the per-language URLs set just above.
+    var menuLinks = document.querySelectorAll('.site-nav .menu-item:not(.menu-item-languages) a[href]');
+    for (var j = 0; j < menuLinks.length; j++) {
+      var href = menuLinks[j].getAttribute('href');
+      if (!href || href.charAt(0) !== '/' || href.indexOf('//') === 0) continue;
+      var segments = stripRoot(href).split('/');
+      if (LANGS.indexOf(segments[1]) !== -1) segments.splice(1, 1);
+      var rest = segments.join('/') || '/';
+      menuLinks[j].setAttribute('href', addRoot(current === DEFAULT_LANG ? rest : '/' + current + rest));
+    }
+  }
+
+  function bindSwitcher() {
+    var dropdown = document.querySelector('.lang-dropdown');
+    if (!dropdown) return;
+    dropdown.addEventListener('click', function(e) {
+      var target = e.target.closest('a[data-lang]');
+      if (!target) return;
+      e.preventDefault();
+      storeLang(target.getAttribute('data-lang'));
+      window.location.href = target.getAttribute('href');
+    });
+  }
+
+  // --- Auto redirect (only on first visit, never chosen a language) ---
+  var path = stripRoot(window.location.pathname);
+  var pageLang = languageOf(path);
+  var stored = getStoredLang();
+
+  // Always store current page language as visited
+  storeLang(pageLang);
+
+  // If user has never chosen a language, detect and redirect
+  if (!stored) {
+    var browserLang = detectBrowserLang();
+    // Only redirect if browser language differs from current page language
+    // and we are on the actual homepage (not posts, archives, or other pages)
+    if (browserLang !== pageLang && /^\/(index\.html)?$/.test(path)) {
+      window.location.href = translatePath('/', browserLang);
+    }
+  }
+
+  // --- Header language dropdown ---
+  document.addEventListener('DOMContentLoaded', function() {
+    refreshHeaderLinks();
+    bindSwitcher();
+  });
+  // Keep the header in sync with every pjax navigation.
+  window.addEventListener('pjax:success', refreshHeaderLinks);
+})();
+</script>
+
+  <title>Agent 记忆：不是检索问题，是预算问题 | DoneHub</title>
+  
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+<link rel="alternate" href="/atom.xml" title="DoneHub" type="application/atom+xml">
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">DoneHub</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-fw fa-home"></i>首页</a>
+
+  </li>
+        <li class="menu-item menu-item-tags">
+
+    <a href="/tags/" rel="section"><i class="fa fa-fw fa-tags"></i>标签</a>
+
+  </li>
+        <li class="menu-item menu-item-categories">
+
+    <a href="/categories/" rel="section"><i class="fa fa-fw fa-th"></i>分类</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-fw fa-archive"></i>归档</a>
+
+  </li>
+        <li class="menu-item menu-item-about">
+
+    <a href="/about/" rel="section"><i class="fa fa-fw fa-user"></i>关于</a>
+
+  </li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+      <li class="menu-item menu-item-languages">
+        <a class="lang-switch-btn" role="button" title="Language">
+          <i class="fa fa-language fa-fw"></i>
+          <span class="lang-current">中文</span>
+          <i class="fa fa-angle-down fa-fw" style="font-size:12px"></i>
+        </a>
+        <div class="lang-dropdown">
+          
+            <a href="/2026/12/12/112_agent-memory-budget-not-retrieval/index.html" data-lang="zh-CN">中文</a>
+          
+            <a href="/en/2026/12/12/112_agent-memory-budget-not-retrieval-en/index.html" data-lang="en">English</a>
+          
+        </div>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+        <div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocorrect="off" autocapitalize="off"
+           placeholder="搜索..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div id="search-result">
+  <div id="no-result">
+    <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+    </header>
+
+    
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content post">
+            
+
+  <div class="posts-expand">
+      
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://donehub.github.io/2026/12/12/112_agent-memory-budget-not-retrieval/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.jpg">
+      <meta itemprop="name" content="Zou Rongsheng">
+      <meta itemprop="description" content="">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="DoneHub">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          Agent 记忆：不是检索问题，是预算问题
+        </h1>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              <span class="post-meta-item-text">发表于</span>
+
+              <time title="创建时间：2026-12-12 00:00:00" itemprop="dateCreated datePublished" datetime="2026-12-12T00:00:00+08:00">2026-12-12</time>
+            </span>
+              <span class="post-meta-item">
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-calendar-check-o"></i>
+                </span>
+                <span class="post-meta-item-text">更新于</span>
+                <time title="修改时间：2026-12-13 11:27:09" itemprop="dateModified" datetime="2026-12-13T11:27:09+08:00">2026-12-13</time>
+              </span>
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              <span class="post-meta-item-text">分类于</span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                  <a href="/categories/AI/" itemprop="url" rel="index"><span itemprop="name">AI</span></a>
+                </span>
+            </span>
+
+          
+            <span class="post-meta-item" title="阅读次数" id="busuanzi_container_page_pv" style="display: none;">
+              <span class="post-meta-item-icon">
+                <i class="fa fa-eye"></i>
+              </span>
+              <span class="post-meta-item-text">阅读次数：</span>
+              <span id="busuanzi_value_page_pv"></span>
+            </span>
+  
+  <span class="post-meta-item">
+    
+      <span class="post-meta-item-icon">
+        <i class="fa fa-comment-o"></i>
+      </span>
+      <span class="post-meta-item-text">Valine：</span>
+    
+    <a title="valine" href="/2026/12/12/112_agent-memory-budget-not-retrieval/#valine-comments" itemprop="discussionUrl">
+      <span class="post-comments-count valine-comment-count" data-xid="/2026/12/12/112_agent-memory-budget-not-retrieval/" itemprop="commentCount"></span>
+    </a>
+  </span>
+  
+  
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        <p>同一款游戏，同一个开局。Claude Sonnet 3.7 玩到一万步左右，记忆里已经攒下 413 个文件、散在 225 个文件夹，最终拿到一枚徽章；Claude Fable 5 的记忆只有两个子目录、九个文件，外加一个顶层文件，这一局打通了。另一条产品线上，Hermes Agent 把全部记忆压进两个文件，硬上限 2200 个字符；Claude Code 允许它的记忆索引占满 25KB。四个数字不在同一个量级，回答的却是同一个问题。</p>
+<p>差距在这笔钱怎么花。记忆要付三笔账：每次会话开头自动读进上下文的那部分按轮计费，整理笔记本身占掉的那部分按动作计费，过期笔记带来的错误判断按后果计费。三笔账互相挤压，多花在一笔上，另一笔就涨。这篇把三笔账拆开算，顺便说明为什么在长任务里记得多经常是负收益。</p>
+<a id="more"></a>
+<h2 id="一、每轮都在付的那部分"><a href="#一、每轮都在付的那部分" class="headerlink" title="一、每轮都在付的那部分"></a>一、每轮都在付的那部分</h2><p>常驻成本是记忆里每次会话都要重新读进上下文的部分，单位是轮。它不管任务做没做成，开一个会话就付一次，所以这一层能放的东西极其有限。按英文文本粗略四字节一个 token 估算，Claude Code 那 25KB 上限大约是六七千 token；而 Hermes 的全部记忆是 2200 个字符，五百多个 token。一个产品的索引上限，比另一个产品的全部记忆大十倍。</p>
+<p>Claude Code 敢付这笔钱，是因为它买的是索引。会话启动时加载的是 <code>MEMORY.md</code> 的前 200 行或 25KB，先到先算，而 <code>MEMORY.md</code> 里一行只指向一个主题文件，真正的内容在磁盘上等着被读。这个做法把常驻成本锁在了一个可以预算的量级上，代价是模型得先知道自己不知道什么，才谈得上翻哪个文件。</p>
+<p>选择文件而不是向量库，是这套账算下来的结果。Claude Code 把记忆拆成可以直接打开的 Markdown 文件，Codex 把记忆目录定义为生成态，Hermes 的跨会话召回走 SQLite 的全文索引，这几家的公开文档里没有一个把 embedding 检索当作主干。文件能被预算、能被人读，还能拿来 diff，代价是它不会替模型做语义联想，所以索引必须写得足够准。</p>
+<p>两家超预算时的反应都很说明态度。Claude Code 在模型写完 <code>MEMORY.md</code> 之后会拿文件去量，接近上限就提醒精简，真超了就返回错误要求重写索引，理由是超出部分下次加载直接丢弃，写进去也是白写。Hermes 更硬，加条目会超限时工具直接报错，把还差多少字符、该合并哪几条一起返回，模型必须在同一轮里腾出空间再重试，容量过 80% 就该主动合并。两个实现都选择报错而不是静默截断，因为它们在防同一件事，让模型以为自己记住了。</p>
+<p>规则文件也是同一笔账，只是经常被当成另一件事。<code>CLAUDE.md</code> 官方建议控制在 200 行以内，超过 4 MiB 直接跳过。建议的理由写得很清楚，更长的指令文件消耗更多上下文，并且降低遵循度。常驻成本的两面都在这里。多放内容不只多花钱，还会让模型更不听话。</p>
+<h2 id="二、整理笔记吃掉的那部分"><a href="#二、整理笔记吃掉的那部分" class="headerlink" title="二、整理笔记吃掉的那部分"></a>二、整理笔记吃掉的那部分</h2><p>维护成本是整理记忆本身占掉的回合，单位是动作。它最贵的地方在于和主线任务抢同一份资源，而那场游戏把这个过程拍得很完整。Sonnet 3.7 跑到一万步左右开始建第四个 master 记忆文件夹，接下来 17 步里建了 6 个文件、删了 9 个，游戏里一个动作都没做。它不是卡住了，是在做一件自己认为更紧急的事：整理一份每一刻都在过期的记录。</p>
+<p><img data-src="/img/pokemon-memory-compare.png" alt="Sonnet 3.7 与 Fable 5 的记忆目录对照"></p>
+<p>所以所有方案都把维护挪出了在线路径，只是挪的方式不同。Claude Code 叫 dreaming，等会话空闲了在后台删除旧条目、去重并纠正错误。Codex 的表述更具体，文档里写它会等一次会话空闲足够久才动手，避免总结一份还在进行中的工作，配额剩余百分比低于设定阈值时还会跳过后台那一趟，不在这上面消耗额度。Hermes 把整理挂在压缩上下文的时刻，压缩前的交接是 v2 契约，做不到干净交接就拒绝继续，而不是带着半成品往下走。</p>
+<p>Codex 还有个更直接的决定，本地记忆默认关闭，要用得在 <code>config.toml</code> 里打开。默认关掉意味着这笔账默认不存在，代价是零收益。放到产品层面看这个取舍是合理的，记忆收益和任务形态强相关，让人先撞上需求再付费，比默认开启再让人关掉更省事。</p>
+<p>维护阶段有个容易被忽略的问题，并发写。同一份发布里有个实验，多个 agent 同时往一张合同条款汇总表里写，57 条被评分的事实最后只活下来 41 条，覆盖率 72%，原因是它们互相覆盖。改成一份合同一个 agent、各自引用条款原文而不是归并成共享表之后，57 条全部活下来。解法是按写者切分命名空间，加锁和事后去重都不行，因为覆盖发生的时候没有任何一方知道。</p>
+<h2 id="三、过期笔记收的利息"><a href="#三、过期笔记收的利息" class="headerlink" title="三、过期笔记收的利息"></a>三、过期笔记收的利息</h2><p>腐化成本按后果计费，是三笔账里唯一可能一次性赔掉整局的。月见山那次，Claude 把宝可梦中心记在了山东侧，实际在西侧，于是它走出中心时说了一句「Mt Moon is behind me」，把笔记改成「Mt Moon DONE」，朝下一个城市走。几步之后它从入口那道单向崖上掉了下去，导航工具不显示这次落差，它据此得出结论「I overshot far west」，确认自己一开始就在正确的一侧。同一道崖它掉了三次，第三次之后写下「I’m going to stop rather than keep looping」，被自动回复推着继续，一路退回 Pewter City，那局没能走到 Cerulean City。</p>
+<p>错笔记的危害在于它绕过了验证。Agent 每回合都能从屏幕上读到自己的位置，但它选择了相信自己上一次写下的判断。笔记一旦写下就获得了和观测同等的可信度，模型没有理由去质疑它，于是错误被复述，被引用，最后被当成前提继续推理。对照组说明了这一点，没有任何记忆的那一局同样没走出山，但它是迷路，不是自信地走错方向。</p>
+<p>要治这个病，得先看清记忆是分层的，因为不同的动作发生在不同层上。最底下是会话记录，一份可搜索的事件日志；上面一层是 Claude 自己写下的笔记。再上面是由笔记长出来的表示，比如互相链接的 wiki 页面；最顶上才是每次会话自动加载的注入上下文。层与层之间的区别不在详略，在谁来读、什么时候读。</p>
+<p><img data-src="/img/agent-memory-hierarchy.png" alt="Agent 记忆的四层结构，以及 dreaming 在层与层之间的作用方向"></p>
+<p>dreaming 的做法是拿会话记录当基准去核对笔记。会话记录里有真实发生过的动作序列，笔记是模型对这段序列的解释，两者对不上就说明解释错了。改完之后 Claude 说的是「Now I need to find the Mt Moon cave entrance to re-enter」，直接往回走，最终到达了 Cerulean City。同一个错误，有校正和没校正的分岔就是通关和不通关。这个机制成立的前提是原始记录可信，所以会话日志是校验记忆的地基。</p>
+<p>除了纠错，dreaming 还会造新的记忆表示。Anthropic 用了一个词叫 wiki，一组由 Claude 自己维护、互相链接的页面，每个页面一个主题，链接本身就是导航图。拿被收购公司 Stainless 的内部文档做实验，35 万个文件、约 4.2 亿 token、25 道题，让 dreaming 从 2 个会话扩到 128 个，每个会话在上一轮基础上继续写和改，合并重复页面，核对来源。得分从 13% 涨到 48%。</p>
+<p><img data-src="/img/wiki-scaling.png" alt="dreaming 会话数增加时的得分变化，以及 wiki 与搜索的三种组合"></p>
+<p>这个数字要配对照组才有意义。同一批文档，只给搜索工具是 53%；wiki 加搜索，随着 wiki 长大从 54% 涨到 61%。只用 wiki 不搜索，最好成绩 48%，而两者结合每题还省了大约两万 token。搜索解决知道在哪找，wiki 解决知道该找什么，后者决定前者要花几次往返。wiki 也会失控，另一个任务里它长得比原始文档本身还大，Anthropic 引博尔赫斯那篇《论科学的精确性》自嘲，说这等于抽象了个寂寞。</p>
+<p>除了纠错和重建表示，dreaming 还会把笔记抬进注入层，也就是第一节那笔按轮计费的成本。抬上去的每一条都要在之后每个会话里重复付费，而且抬上去不等于生效，官方自己的文档就提醒过，更长的指令文件会降低遵循度。所以 dreaming 在这一层的主要工作反而是往回收，把细节挪到下层，只留链接。</p>
+<h2 id="四、三笔账是一道方程"><a href="#四、三笔账是一道方程" class="headerlink" title="四、三笔账是一道方程"></a>四、三笔账是一道方程</h2><p>三笔账不是三个独立旋钮，是一个方程。Sonnet 3.7 的记忆量最大，维护成本直接爆掉，腐化成本也高，因为那份记录每一刻都在过期；Fable 5 把常驻和腐化同时压下去，靠的是写入那一刻就判断值不值得记。反过来，清得太狠也不行，没有任何记忆的那一局同样没走出山，什么都不知道的时候连该往哪走都定不下来。</p>
+<p><img data-src="/img/agent-memory-three-costs.png" alt="三笔账互相挤压：多花在一笔上，另一笔就涨"></p>
+<p>抬升这一笔最难拿捏。往注入层多放一条，常驻成本按会话数线性上涨，同时遵循度下降，等于花了钱还降低了效果。两家的处理方式不同但方向一致，Anthropic 让注入层当目录，一行一条指向下面的文件；Hermes 设硬字符上限，超了必须当场合并。</p>
+<p>所以真正的设计变量是三条边界画在哪。把三家的取值摆在一起，各自的选择一目了然。</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th></th>
+<th>常驻怎么压</th>
+<th>维护放在哪</th>
+<th>腐化怎么防</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Claude Code</strong></td>
+<td>索引前 200 行或 25KB，一行一条指向主题文件</td>
+<td>空闲后 dreaming 去重、删旧、纠错</td>
+<td>拿会话记录校验笔记</td>
+</tr>
+<tr>
+<td><strong>Codex</strong></td>
+<td>默认关闭，摘要与完整手册分层</td>
+<td>等会话空闲够久，配额不足直接跳过</td>
+<td>归并模型重写，文件是生成态、不鼓励手改</td>
+</tr>
+<tr>
+<td><strong>Hermes</strong></td>
+<td>硬字符上限，超限报错当场合并</td>
+<td>压缩上下文前的 checkpoint</td>
+<td>会话启动冻结，会话内改动下次才生效</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>三家在小处的分歧值得单独看一眼。Hermes 的系统提示注入在会话启动时一次性捕获，整个会话期间不再变化，官方的理由很直白，这样能保住前缀缓存。代价是刚让它记住的东西这一轮看不见，收益是每轮都能命中缓存。而 Codex 把记忆目录定义为生成态，不鼓励手改，等于放弃了人可审计这一项；Claude Code 反过来，索引是纯文本，改一行就少指一条路。这些分歧背后是同一个问题，预算的账本要不要给人看。</p>
+<h2 id="五、谁来决定预算怎么花"><a href="#五、谁来决定预算怎么花" class="headerlink" title="五、谁来决定预算怎么花"></a>五、谁来决定预算怎么花</h2><p>同一份发布里还有个结论和直觉相反，告诉 Claude 记忆是干什么用的有效，告诉它该记什么无效。他们试过一条具体规则，只记录失败。结果是 Opus 5 和 Opus 4.7 大部分记忆收益直接消失。对更强的模型来说，让它自己判断什么值得记比预先给定规则更有效，规则反而削弱性能。反过来，老模型需要人扶着走，Sonnet 4.6 经常根本不读记忆目录，也不去检验自己对错误的假设，提示它先读记忆再作答、并且显式验证假设之后，分数几乎翻倍。Sonnet 5 不用提示，十次里有九次自己会先读，4.6 不到一半。</p>
+<p>这条发现放进预算框架里就顺了。规则本身要占常驻预算，还降低遵循度，等于用最贵的一层去限制模型最灵活的能力。让模型按场合判断，是把预算的分配权交给唯一知道当前情境的那个东西。官方现在的做法就是这样，只在人要求它记、或者明显值得记的时候简单引导一句，判断留给 Claude。</p>
+<p>这条有个硬前提，模型代数。同一套提示词在不同代模型上的效果会反号，任何号称最佳实践的记忆规范都得挂上它是针对哪一代调的。写记忆规则的人和读记忆的模型不是同一代，这件事本身就是成本。</p>
+<h2 id="六、国内两家把钱花在哪"><a href="#六、国内两家把钱花在哪" class="headerlink" title="六、国内两家把钱花在哪"></a>六、国内两家把钱花在哪</h2><p>腾讯的 WorkBuddy 于 2026 年 3 月 9 日公测，出自腾讯云 CodeBuddy 团队，和编程方向的 CodeBuddy 同底座。它把预算按作用域切了，最值得看的是项目级那一层，结构和 Claude Code 几乎是一比一映射。</p>
+<p><img data-src="/img/codebuddy-claude-mapping.png" alt="WorkBuddy 的项目目录约定与 Claude Code 的对应关系"></p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>WorkBuddy</th>
+<th>Claude Code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.codebuddy/CODEBUDDY.md</code></td>
+<td><code>CLAUDE.md</code></td>
+</tr>
+<tr>
+<td><code>.codebuddy/rules/</code></td>
+<td><code>.claude/rules/</code></td>
+</tr>
+<tr>
+<td><code>.codebuddy/skills/</code>（每技能一目录，含 <code>SKILL.md</code>）</td>
+<td>skills</td>
+</tr>
+<tr>
+<td><code>.codebuddy/agents/</code></td>
+<td>subagents</td>
+</tr>
+<tr>
+<td><code>.codebuddy/commands/</code></td>
+<td>commands</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>这个映射不是巧合。<code>CODEBUDDY.md</code> 被定义为项目级记忆文件，存项目架构、约定和常用命令这类团队知识，优先级项目级高于用户级，同名时项目级生效。作用域本身就是预算分配，离当前任务越近的规则越该优先占上下文，越远的越该退到按需加载。</p>
+<p>再往上是云端那层，项目的指令、Skill、专家和连接器配置存在云端由成员共享，项目资产库走腾讯网盘默认 5GB，任务交接时自动打包产物，外加一份由 WorkBuddy 生成的执行过程总结。会话级那一层走的是另一条路线，模型从会话内容里自动抽取事实、偏好习惯、人物关系和跟进事项，支持检索上周做过什么这类问题，用户可以增删改、可以关闭，也可以从其他 AI 导入。</p>
+<p>这条路线本质是拿检索替代常驻，把预算从每轮都付挪到需要时再付。代价是不可审计，你看不到它到底存了什么，也没法改一行让它少指一条路。官方对局限说得很坦白，抽取可能存在概括偏差或时效性问题，在依赖记忆做重要判断前建议先核验。这句提醒比大多数宣传材料诚实。</p>
+<p>至于豆包工作，我在豆包官网和火山引擎的产品目录里都没能核到对应文档，那套靠飞书继承群聊、文档、会议纪要，团队智能体以独立身份进群听会的描述目前只有二手转述，不适合当事实写。这一段先留空。</p>
+<h2 id="七、预算管不到的地方"><a href="#七、预算管不到的地方" class="headerlink" title="七、预算管不到的地方"></a>七、预算管不到的地方</h2><p>预算算得再细，也管不到一件事：文件里的规矩终究只是提示词。两家在这一点上用了几乎一样的语言。Claude Code 的文档写的是，<code>CLAUDE.md</code> 和自动记忆都是上下文，不是强制配置，要无条件阻止某个动作请改用 hook。Codex 的文档写的是，团队必须遵守的规矩放在 <code>AGENTS.md</code> 或签入仓库的文档里，记忆是一个好用的召回层，但不能是那些必须始终生效的规则的唯一来源。</p>
+<p>这个区分比它看起来重要。记忆存的是信念，hook 执行的是法律。模型记得不该删库，和它不会删库之间，隔着一整次注意力涣散。哪些操作必须走代码层拦截，标准很清楚，做错了不可逆的那些，删数据、发消息、改生产配置，一律不交给提示词。</p>
+<p>第二道局限是生态不通，而它比商业壁垒更麻烦。就算所有人明天都改用 <code>MEMORY.md</code>，语义仍然对不上。<code>AGENTS.md</code> 是人写的法规，按目录层级生效，有覆盖关系；Hermes 的 <code>MEMORY</code> 存的是启动即冻结的环境快照，是事实不是规则。至于 Claude Code 的 <code>MEMORY.md</code>，它是一行一条的索引，只负责指路。同一个文件名装着三种东西，直接搬过去只会搬来垃圾。真正缺的不是文件格式标准，是记忆的类型系统。</p>
+<p>回到开头那四个数字。413 和 9 的差别在于有没有人先问过这笔钱该不该花。三笔账里最容易被忽略的是维护那一笔，因为它不体现在任何指标上，只体现在游戏里的动作数变成零。眼下能确定的三条是，把维护挪到离线、把注入层压到最小，以及把不可逆操作交给代码。</p>
+
+    </div>
+
+    
+    
+    
+
+      <footer class="post-footer">
+          
+          <div class="post-tags">
+              <a href="/tags/Agent/" rel="tag"><i class="fa fa-tag"></i> Agent</a>
+              <a href="/tags/Context/" rel="tag"><i class="fa fa-tag"></i> Context</a>
+              <a href="/tags/%E8%AE%B0%E5%BF%86/" rel="tag"><i class="fa fa-tag"></i> 记忆</a>
+          </div>
+
+        
+<div class="post-share">
+  <!-- 自定义分享按钮 -->
+  <div class="share-title">分享到</div>
+  <div class="custom-share-btns">
+    <button class="cs-btn cs-btn-qrcode" onclick="openShareModal()">
+      <span class="cs-icon">📱</span>
+      <span class="cs-label">二维码</span>
+    </button>
+    <button class="cs-btn cs-btn-copy" id="csCopyBtn" onclick="copyPageUrl()">
+      <span class="cs-icon">🔗</span>
+      <span class="cs-label" id="csCopyLabel">复制链接</span>
+    </button>
+  </div>
+
+  <!-- 二维码弹窗 -->
+  <div class="cs-modal-overlay" id="csModalOverlay" onclick="closeShareModal(event)">
+    <div class="cs-modal" onclick="event.stopPropagation()">
+      <button class="cs-modal-close" onclick="closeShareModal()">&times;</button>
+      <div class="cs-modal-title" id="csModalTitle">扫描二维码分享</div>
+      <div class="cs-modal-hint" id="csModalHint"></div>
+      <div class="cs-qrcode" id="csQrcode"></div>
+      <button class="cs-copy-img-btn" id="csCopyImgBtn" onclick="copyQrcodeImage()">
+        <span id="csCopyImgLabel">📋 复制为图片</span>
+      </button>
+      <div class="cs-modal-url" id="csModalUrl"></div>
+    </div>
+  </div>
+
+  <!-- 原有 social-share.js -->
+  <div class="social-share" data-sites="wechat,weibo,qzone,qq,douban"></div>
+</div>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/social-share.js@1.0.16/dist/css/share.min.css">
+<script pjax src="https://cdn.jsdelivr.net/npm/social-share.js@1.0.16/dist/js/social-share.min.js"></script>
+<script pjax src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+
+<style>
+/* 自定义分享按钮 */
+.custom-share-btns {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.cs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  border: 1px solid #e0e0e0;
+  border-radius: 20px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  color: #555;
+  transition: all 0.2s ease;
+  outline: none;
+}
+.cs-btn:hover {
+  border-color: #2563eb;
+  color: #2563eb;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.15);
+}
+.cs-btn:active { transform: scale(0.96); }
+.cs-btn-qrcode:hover { border-color: #2563eb; color: #2563eb; }
+.cs-btn-copy:hover { border-color: #f59e0b; color: #f59e0b; box-shadow: 0 2px 8px rgba(245, 158, 11, 0.15); }
+.cs-icon { font-size: 16px; line-height: 1; }
+.cs-label { white-space: nowrap; }
+
+/* 弹窗 */
+.cs-modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 9999;
+  justify-content: center;
+  align-items: center;
+  backdrop-filter: blur(2px);
+}
+.cs-modal-overlay.active { display: flex; }
+.cs-modal {
+  background: #fff;
+  border-radius: 16px;
+  padding: 28px 32px 24px;
+  max-width: 340px;
+  width: 90%;
+  text-align: center;
+  position: relative;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  animation: csFadeIn 0.2s ease;
+}
+@keyframes csFadeIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+.cs-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  border: none;
+  background: none;
+  font-size: 22px;
+  color: #999;
+  cursor: pointer;
+  line-height: 1;
+  padding: 4px 8px;
+}
+.cs-modal-close:hover { color: #333; }
+.cs-modal-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-bottom: 6px;
+}
+.cs-modal-hint {
+  font-size: 13px;
+  color: #888;
+  margin-bottom: 18px;
+  line-height: 1.5;
+}
+.cs-qrcode {
+  display: inline-block;
+  padding: 12px;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  margin-bottom: 14px;
+}
+.cs-qrcode img { display: block; }
+.cs-copy-img-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 16px;
+  margin-bottom: 14px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 13px;
+  color: #555;
+  transition: all 0.2s;
+}
+.cs-copy-img-btn:hover {
+  border-color: #2563eb;
+  color: #2563eb;
+  background: #f0f4ff;
+}
+.cs-copy-img-btn:active { transform: scale(0.96); }
+.cs-modal-url {
+  font-size: 12px;
+  color: #aaa;
+  word-break: break-all;
+  line-height: 1.5;
+  max-width: 100%;
+}
+
+/* 暗色主题适配 */
+@media (prefers-color-scheme: dark) {
+  .cs-btn {
+    background: #1e293b;
+    border-color: #334155;
+    color: #cbd5e1;
+  }
+  .cs-btn:hover {
+    border-color: #60a5fa;
+    color: #60a5fa;
+  }
+  .cs-btn-copy:hover { border-color: #fbbf24; color: #fbbf24; }
+  .cs-modal {
+    background: #1e293b;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  }
+  .cs-modal-title { color: #e2e8f0; }
+  .cs-modal-hint { color: #94a3b8; }
+  .cs-qrcode { border-color: #334155; }
+  .cs-modal-close { color: #64748b; }
+  .cs-modal-close:hover { color: #e2e8f0; }
+  .cs-modal-url { color: #64748b; }
+  .cs-copy-img-btn {
+    background: #0f172a;
+    border-color: #475569;
+    color: #cbd5e1;
+  }
+  .cs-copy-img-btn:hover {
+    border-color: #60a5fa;
+    color: #60a5fa;
+    background: #1e293b;
+  }
+}
+
+/* 移动端 */
+@media (max-width: 500px) {
+  .custom-share-btns { gap: 8px; }
+  .cs-btn { padding: 7px 14px; font-size: 13px; }
+  .cs-modal { padding: 22px 20px 18px; }
+}
+</style>
+
+<script pjax>
+(function() {
+  var qrcodeInstance = null;
+
+  window.openShareModal = function() {
+    var overlay = document.getElementById('csModalOverlay');
+    var title = document.getElementById('csModalTitle');
+    var hint = document.getElementById('csModalHint');
+    var qrcodeEl = document.getElementById('csQrcode');
+    var urlEl = document.getElementById('csModalUrl');
+    var pageUrl = window.location.href;
+
+    title.textContent = '扫描二维码分享';
+    hint.textContent = '用手机扫码即可在手机上打开本篇文章';
+    urlEl.textContent = pageUrl;
+
+    // 清除旧二维码
+    qrcodeEl.innerHTML = '';
+
+    // 生成新二维码
+    if (typeof QRCode !== 'undefined') {
+      qrcodeInstance = new QRCode(qrcodeEl, {
+        text: pageUrl,
+        width: 200,
+        height: 200,
+        colorDark: '#1a1a2e',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    overlay.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  };
+
+  window.closeShareModal = function(e) {
+    if (e && e.target !== e.currentTarget && e.type === 'click') return;
+    var overlay = document.getElementById('csModalOverlay');
+    overlay.classList.remove('active');
+    document.body.style.overflow = '';
+  };
+
+  // ESC 关闭
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      var overlay = document.getElementById('csModalOverlay');
+      if (overlay.classList.contains('active')) {
+        overlay.classList.remove('active');
+        document.body.style.overflow = '';
+      }
+    }
+  });
+
+  window.copyPageUrl = function() {
+    var btn = document.getElementById('csCopyBtn');
+    var label = document.getElementById('csCopyLabel');
+    var pageUrl = window.location.href;
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(pageUrl).then(function() {
+        showCopied(btn, label);
+      }).catch(function() {
+        fallbackCopy(pageUrl, btn, label);
+      });
+    } else {
+      fallbackCopy(pageUrl, btn, label);
+    }
+  };
+
+  function fallbackCopy(text, btn, label) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showCopied(btn, label); }
+    catch(e) { label.textContent = '复制失败'; }
+    document.body.removeChild(ta);
+  }
+
+  function showCopied(btn, label) {
+    label.textContent = '✅ 已复制';
+    btn.classList.add('cs-copied');
+    setTimeout(function() {
+      label.textContent = '复制链接';
+      btn.classList.remove('cs-copied');
+    }, 2000);
+  }
+
+  window.copyQrcodeImage = function() {
+    var btn = document.getElementById('csCopyImgBtn');
+    var label = document.getElementById('csCopyImgLabel');
+    var qrcodeEl = document.getElementById('csQrcode');
+    var canvas = qrcodeEl.querySelector('canvas');
+
+    if (!canvas) {
+      // qrcodejs 可能用 img 标签渲染，尝试从 img 获取
+      var img = qrcodeEl.querySelector('img');
+      if (img) {
+        // 创建 canvas 从 img 绘制
+        canvas = document.createElement('canvas');
+        canvas.width = img.width || 200;
+        canvas.height = img.height || 200;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+      }
+    }
+
+    if (!canvas) { label.textContent = '❌ 生成失败'; return; }
+
+    canvas.toBlob(function(blob) {
+      if (!blob) { label.textContent = ' 生成失败'; return; }
+
+      if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
+        var item = new ClipboardItem({ 'image/png': blob });
+        navigator.clipboard.write([item]).then(function() {
+          label.textContent = '✅ 已复制';
+          setTimeout(function() { label.textContent = ' 复制为图片'; }, 2000);
+        }).catch(function() {
+          label.textContent = '❌ 复制失败';
+          setTimeout(function() { label.textContent = '📋 复制为图片'; }, 2000);
+        });
+      } else {
+        // fallback: 下载图片
+        var url = canvas.toDataURL('image/png');
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'qrcode.png';
+        a.click();
+        label.textContent = '️ 已下载';
+        setTimeout(function() { label.textContent = '📋 复制为图片'; }, 2000);
+      }
+    }, 'image/png');
+  };
+})();
+</script>
+
+
+        
+
+
+        
+    <div class="post-nav">
+      <div class="post-nav-item">
+    <a href="/2026/11/08/110_programmer-entrepreneurship-sales-first/" rel="prev" title="程序员创业的第一步不是写代码">
+      <i class="fa fa-chevron-left"></i> 程序员创业的第一步不是写代码
+    </a></div>
+      <div class="post-nav-item">
+    <a href="/2026/12/12/111_cli-and-mcp-how-tools-reach-an-agent/" rel="next" title="CLI 与 MCP：工具如何交到 Agent 手上">
+      CLI 与 MCP：工具如何交到 Agent 手上 <i class="fa fa-chevron-right"></i>
+    </a></div>
+    </div>
+      </footer>
+    
+  </article>
+  
+  
+  
+
+  </div>
+
+
+          </div>
+          
+    <div class="comments" id="valine-comments"></div>
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel">
+          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#一、每轮都在付的那部分"><span class="nav-number">1.</span> <span class="nav-text">一、每轮都在付的那部分</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#二、整理笔记吃掉的那部分"><span class="nav-number">2.</span> <span class="nav-text">二、整理笔记吃掉的那部分</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#三、过期笔记收的利息"><span class="nav-number">3.</span> <span class="nav-text">三、过期笔记收的利息</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#四、三笔账是一道方程"><span class="nav-number">4.</span> <span class="nav-text">四、三笔账是一道方程</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#五、谁来决定预算怎么花"><span class="nav-number">5.</span> <span class="nav-text">五、谁来决定预算怎么花</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#六、国内两家把钱花在哪"><span class="nav-number">6.</span> <span class="nav-text">六、国内两家把钱花在哪</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#七、预算管不到的地方"><span class="nav-number">7.</span> <span class="nav-text">七、预算管不到的地方</span></a></li></ol></div>
+      </div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="Zou Rongsheng"
+      src="/images/avatar.jpg">
+  <p class="site-author-name" itemprop="name">Zou Rongsheng</p>
+  <div class="site-description" itemprop="description"></div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">226</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+            <a href="/categories/">
+          
+        <span class="site-state-item-count">29</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+            <a href="/tags/">
+          
+        <span class="site-state-item-count">95</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author motion-element">
+      <span class="links-of-author-item">
+        <a href="https://github.com/donehub" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;donehub" rel="noopener" target="_blank"><i class="fa fa-fw fa-github"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="https://gitlab.com/donelab" title="GitLab → https:&#x2F;&#x2F;gitlab.com&#x2F;donelab" rel="noopener" target="_blank"><i class="fa fa-fw fa-gitlab"></i>GitLab</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="mailto:stablecarter@gmail.com" title="E-Mail → mailto:stablecarter@gmail.com" rel="noopener" target="_blank"><i class="fa fa-fw fa-envelope"></i>E-Mail</a>
+      </span>
+  </div>
+
+
+
+      </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+  
+  <div class="languages" style="display: none;">
+    <label class="lang-select-label">
+      <i class="fa fa-language"></i>
+      <span>中文</span>
+      <i class="fa fa-angle-up" aria-hidden="true"></i>
+    </label>
+    <select class="lang-select" data-canonical="">
+      
+        <option value="zh-CN" data-href="/2026/12/12/112_agent-memory-budget-not-retrieval/index.html" selected="">
+          中文
+        </option>
+      
+        <option value="en" data-href="/en/2026/12/12/112_agent-memory-budget-not-retrieval-en/index.html" selected="">
+          English
+        </option>
+      
+    </select>
+  </div>
+
+        
+
+<div class="copyright">
+  
+  &copy; 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-user"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">Zou Rongsheng</span>
+</div>
+
+        
+<div class="busuanzi-count">
+  <script pjax async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    <span class="post-meta-item" id="busuanzi_container_site_uv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-user"></i>
+      </span>
+      <span class="site-uv" title="总访客量">
+        <span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-eye"></i>
+      </span>
+      <span class="site-pv" title="总访问量">
+        <span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+</div>
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+  <script src="/lib/anime.min.js"></script>
+  <script src="//cdn.jsdelivr.net/gh/theme-next/theme-next-pjax@0/pjax.min.js"></script>
+  <script src="//cdn.jsdelivr.net/npm/jquery@3/dist/jquery.min.js"></script>
+  <script src="//cdn.jsdelivr.net/gh/fancyapps/fancybox@3/dist/jquery.fancybox.min.js"></script>
+  <script src="//cdn.jsdelivr.net/npm/lozad@1/dist/lozad.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/muse.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+  <script>
+var pjax = new Pjax({
+  selectors: [
+    'head title',
+    '#page-configurations',
+    '.content-wrap',
+    '.post-toc-wrap',
+    '.languages',
+    '#pjax'
+  ],
+  switches: {
+    '.post-toc-wrap': Pjax.switches.innerHTML
+  },
+  analytics: false,
+  cacheBust: false,
+  scrollTo : !CONFIG.bookmark.enable
+});
+
+window.addEventListener('pjax:success', () => {
+  document.querySelectorAll('script[pjax], script#page-configurations, #pjax script').forEach(element => {
+    var code = element.text || element.textContent || element.innerHTML || '';
+    var parent = element.parentNode;
+    parent.removeChild(element);
+    var script = document.createElement('script');
+    if (element.id) {
+      script.id = element.id;
+    }
+    if (element.className) {
+      script.className = element.className;
+    }
+    if (element.type) {
+      script.type = element.type;
+    }
+    if (element.src) {
+      script.src = element.src;
+      // Force synchronous loading of peripheral JS.
+      script.async = false;
+    }
+    if (element.getAttribute('pjax') !== null) {
+      script.setAttribute('pjax', '');
+    }
+    if (code !== '') {
+      script.appendChild(document.createTextNode(code));
+    }
+    parent.appendChild(script);
+  });
+  NexT.boot.refresh();
+  // Define Motion Sequence & Bootstrap Motion.
+  if (CONFIG.motion.enable) {
+    NexT.motion.integrator
+      .init()
+      .add(NexT.motion.middleWares.subMenu)
+      .add(NexT.motion.middleWares.postList)
+      .bootstrap();
+  }
+  NexT.utils.updateSidebarPosition();
+});
+</script>
+
+
+
+
+  
+  <script pjax>
+    (function(){
+      var bp = document.createElement('script');
+      var curProtocol = window.location.protocol.split(':')[0];
+      bp.src = (curProtocol === 'https') ? 'https://zz.bdstatic.com/linksubmit/push.js' : 'http://push.zhanzhang.baidu.com/push.js';
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(bp, s);
+    })();
+  </script>
+
+
+
+
+  
+<script src="/js/local-search.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <div id="pjax">
+  
+
+  
+
+  
+
+
+<script>
+NexT.utils.loadComments(document.querySelector('#valine-comments'), () => {
+  NexT.utils.getScript('//unpkg.com/valine/dist/Valine.min.js', () => {
+    var GUEST = ['nick', 'mail', 'link'];
+    var guest = 'nick,mail,link';
+    guest = guest.split(',').filter(item => {
+      return GUEST.includes(item);
+    });
+    new Valine({
+      el         : '#valine-comments',
+      verify     : false,
+      notify     : false,
+      appId      : 'e1rlrL10LAnwowqgQjT6zsWH-gzGzoHsz',
+      appKey     : 'WwnfQwCHnYIEshkQjuCm5qmR',
+      placeholder: "Just go go",
+      avatar     : 'mm',
+      meta       : guest,
+      pageSize   : '10' || 10,
+      visitor    : false,
+      lang       : 'zh-cn',
+      path       : location.pathname,
+      recordIP   : false,
+      serverURLs : ''
+    });
+  }, window.Valine);
+});
+</script>
+
+    </div>
+</body>
+</html>
