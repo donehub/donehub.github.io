@@ -6,23 +6,11 @@ tags: [Rattle, Formal Verification, Anthropic]
 lang: en
 ---
 
-**When AI writes most of the code, who proves it right?**
+On December 17, 2026, Anthropic published the Rattle repository for the first time (commit `3237c149`). The project is a research preview: the team states it is unmaintained, accepts no contributions, and has not been security-audited. This article is based on that release; the code and numbers come from the repository's documentation and examples, with external data cited where it appears. The performance figures are the team's preliminary results, and I did not reproduce them. Building Rattle requires x86-64 Linux, 32 GiB of memory and four to six hours; I had no such environment, so nothing here comes from running it. Two reading notes: `rattle` and `antt` code blocks have no syntax highlighting on most platforms, so read `rattle` as Rust and look up the `antt` symbols in the table in section 4; the full read takes about 40 minutes, and subsections marked "advanced" can be skipped without losing the main thread.
 
-> **Before we start**
->
-> - This article is based on the first release of the Rattle repository on December 17, 2026 (commit `3237c149`). The project is a research preview: the team says it is unmaintained, accepts no contributions, and has not been security-audited.
-> - All code and numbers come from the repository's documentation and examples. External data is cited where it appears. The performance numbers are the team's preliminary results and were not reproduced here.
-> - Building Rattle needs x86-64 Linux, 32 GiB of memory and four to six hours. I had no such environment, so I did not run it.
-> - `rattle` and `antt` code blocks have no syntax highlighting on most platforms: read the former as Rust, and for the latter's symbols see the table in section 4.
-> - About 40 minutes to read. Subsections marked "advanced" can be skipped without losing the main thread.
+Rattle addresses a concrete problem: as AI writes more and more of the code, reading it by hand and sampling it with unit tests no longer tells us whether it is correct. Its answer is to have AI deliver a mathematical proof alongside the code and let a machine check it. The proof does not stop at the source; it runs all the way down to x86 machine code and finally rests on a mathematical model of x86 processors and Linux processes. The language itself looks like Rust, functions carry contracts, and contracts and proofs are written and checked in a proof assistant called AnTT.
 
-**Key points**
-
-1. Rattle is a language that looks like Rust: functions carry contracts, and contracts and proofs are written and checked in a proof assistant called AnTT.
-2. Its proofs do not stop at the source. They run all the way to x86 machine code, and finally rest on a mathematical model of x86 and Linux.
-3. The design assumes AI writes code and proofs and humans review only the specs. If the spec is wrong, no proof, however rigorous, helps.
-4. Parts of the trust chain are still unproved, and the front end is known to miscompile. At this stage it is a research result.
-5. Even AnTT, the checker that verifies the proofs, has a new kernel and elaborator written by AI agents and faces attacks from the same model family. The reliability of the checker itself is the softest spot in the whole idea.
+The design rests on an explicit premise: AI writes the code and the proofs, and humans review only the specs. The spec therefore becomes the foundation of every conclusion; if the spec is wrong, no proof, however rigorous, means anything. Parts of the trust chain remain unproved, and the front end is known to miscompile, so at this stage this is a research result. The more awkward problem is AnTT itself, the checker that verifies the proofs: its new kernel and elaborator were written by AI agents, and it faces attacks from the same model family. Whether the checker can be trusted is the softest spot in the whole idea.
 
 <!-- more -->
 
