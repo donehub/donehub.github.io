@@ -1,0 +1,1769 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 4.2.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/avicon.jpg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-16x16-next">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next">
+  <link rel="mask-icon" href="/images/avicon.jpg" color="#222">
+  <meta name="google-site-verification" content="8GnrAdfl7gO-GxPzgsB1kmX6vAeJLAX8B8-vFdpAmi4">
+  <meta name="baidu-site-verification" content="codeva-WylAz2Lt8x">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/font-awesome.min.css">
+  <link rel="stylesheet" href="//cdn.jsdelivr.net/gh/fancyapps/fancybox@3/dist/jquery.fancybox.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"donehub.github.io","root":"/","scheme":"Mist","version":"7.7.2","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":true},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":true,"mediumzoom":false,"lazyload":true,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+  </script>
+
+  <meta name="description" content="When AI writes most of the code, who proves it right?  Before we start  This article is based on the first release of the Rattle repository on December 17, 2026 (commit 3237c149). The project is a res">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Making AI Deliver a Proof: Inside Anthropic&#39;s Rattle">
+<meta property="og:url" content="https://donehub.github.io/en/2026/12/20/113_rattle-proofs-from-source-to-machine-code-en/index.html">
+<meta property="og:site_name" content="DoneHub">
+<meta property="og:description" content="When AI writes most of the code, who proves it right?  Before we start  This article is based on the first release of the Rattle repository on December 17, 2026 (commit 3237c149). The project is a res">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://donehub.github.io/img/rattle-clear-sort-en.png">
+<meta property="og:image" content="https://donehub.github.io/img/rattle-test-vs-proof-en.png">
+<meta property="og:image" content="https://donehub.github.io/img/rattle-three-pieces-en.png">
+<meta property="og:image" content="https://donehub.github.io/img/rattle-contract-anatomy-en.png">
+<meta property="og:image" content="https://donehub.github.io/img/rattle-loop-invariant-en.png">
+<meta property="og:image" content="https://donehub.github.io/img/rattle-trust-chain-en.png">
+<meta property="og:image" content="https://donehub.github.io/img/rattle-soundness-record-en.png">
+<meta property="article:published_time" content="2026-12-19T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-20T05:14:54.487Z">
+<meta property="article:author" content="Zou Rongsheng">
+<meta property="article:tag" content="Rattle">
+<meta property="article:tag" content="Anthropic">
+<meta property="article:tag" content="Formal Verification">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://donehub.github.io/img/rattle-clear-sort-en.png">
+
+<link rel="canonical" href="https://donehub.github.io/en/2026/12/20/113_rattle-proofs-from-source-to-machine-code-en/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'en'
+  };
+</script>
+<style>
+/* Header Language Switcher */
+.menu-item-languages { position: relative; cursor: pointer; }
+.lang-switch-btn {
+  display: flex; align-items: center; gap: 4px;
+  color: inherit; text-decoration: none; font-size: 14px;
+  line-height: 20px; padding: 0; border: none; background: none; cursor: pointer;
+  font-family: inherit;
+}
+.lang-switch-btn:hover { color: #fc6423; }
+.lang-switch-btn .fa { font-size: 16px; }
+.lang-dropdown {
+  display: none; position: absolute; top: 100%; right: 0;
+  background: #fff; border: 1px solid #ddd; border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12); min-width: 120px;
+  z-index: 1000; overflow: hidden; padding-top: 4px;
+}
+.menu-item-languages:hover .lang-dropdown { display: block; }
+.lang-dropdown a {
+  display: block; padding: 8px 16px; color: #555;
+  text-decoration: none; font-size: 14px; white-space: nowrap;
+  transition: background 0.15s;
+}
+.lang-dropdown a:hover { background: #f5f5f5; color: #222; }
+.lang-dropdown a.active { color: #fc6423; font-weight: 600; }
+@media (max-width: 767px) {
+  .menu-item-languages { margin-top: 5px; }
+  .lang-dropdown { position: static; box-shadow: none; border: none; padding-left: 20px; }
+  .menu-item-languages:hover .lang-dropdown { display: block; }
+}
+</style>
+<script>
+(function() {
+  // Hexo pushes its theme-strings fallback into config.language in place
+  // (theme/index.js), so `default` shows up here too and must be dropped.
+  var LANGS = [].concat(["zh-CN","en","default"]).filter(function(lang) {
+    return lang && lang !== 'default';
+  });
+  var DEFAULT_LANG = LANGS[0];
+  var STORAGE_KEY = 'donehub_lang';
+
+  function storeLang(lang) {
+    try { localStorage.setItem(STORAGE_KEY, lang); } catch(e) {}
+  }
+
+  function getStoredLang() {
+    try { return localStorage.getItem(STORAGE_KEY); } catch(e) { return null; }
+  }
+
+  function detectBrowserLang() {
+    var raw = (navigator.language || navigator.userLanguage || '').toLowerCase();
+    return (LANGS.indexOf('en') !== -1 && raw.indexOf('en') === 0) ? 'en' : DEFAULT_LANG;
+  }
+
+  function siteRoot() {
+    // CONFIG is defined at the end of <body>, so it is still undefined while
+    // this script parses; the redirect below falls back to the site root.
+    var value = (typeof CONFIG !== 'undefined' && CONFIG.root) || '/';
+    if (value.charAt(0) !== '/') value = '/' + value;
+    return value.charAt(value.length - 1) === '/' ? value : value + '/';
+  }
+
+  // Site root is stripped from every path we manipulate, and put back on the way out.
+  function stripRoot(path) {
+    var root = siteRoot();
+    if (root !== '/' && path.indexOf(root) === 0) return '/' + path.slice(root.length);
+    return path;
+  }
+
+  function addRoot(path) {
+    var root = siteRoot();
+    return root === '/' ? path : root.replace(/\/$/, '') + path;
+  }
+
+  /**
+   * Language of a path, read from its prefix.
+   *
+   * The URL is the only trustworthy source here: pjax swaps page content
+   * without re-rendering <head>, so anything baked into the markup at build
+   * time keeps describing whichever page was loaded first in the tab.
+   */
+  function languageOf(path) {
+    var segments = path.split('/');
+    if (segments.length > 1 && LANGS.indexOf(segments[1]) !== -1) return segments[1];
+    return DEFAULT_LANG;
+  }
+
+  /**
+   * Counterpart of `path` in `lang`. Mirrors the `i18n_path` helper: swaps the
+   * language prefix and adds/removes the `-en` slug suffix that English post
+   * files carry, so /2026/09/25/foo/ ↔ /en/2026/09/25/foo-en/.
+   */
+  function translatePath(path, lang) {
+    var hasIndex = /\/index\.html$/.test(path);
+    var work = hasIndex ? path.replace(/index\.html$/, '') : path;
+    if (work === '') work = '/';
+
+    var currentLang = languageOf(work);
+    if (currentLang !== DEFAULT_LANG) {
+      work = work.slice(currentLang.length + 1) || '/';
+      if (work.charAt(0) !== '/') work = '/' + work;
+    }
+
+    var isPost = /^\/?\d{4}\/\d{2}\/\d{2}\//.test(work);
+    var target;
+    if (lang === DEFAULT_LANG) {
+      target = isPost ? work.replace(/-en(\/?)$/, '$1') : work;
+    } else if (isPost) {
+      target = '/' + lang + (/-en\/?$/.test(work) ? work : work.replace(/(\/?)$/, '-en$1'));
+    } else {
+      target = '/' + lang + work;
+    }
+
+    if (hasIndex) target = target.replace(/\/$/, '') + '/index.html';
+    return addRoot(target);
+  }
+
+  /**
+   * Rewrite the header links for the page we are actually on.
+   *
+   * The header sits outside every container pjax swaps, and pjax intercepts all
+   * in-site link clicks, so these links keep the URLs baked into the first page
+   * loaded in the tab. Without this, picking a language on /archives/ navigates
+   * to the language version of whatever page started the session.
+   */
+  function refreshHeaderLinks() {
+    var path = stripRoot(window.location.pathname);
+    var current = languageOf(path);
+
+    var options = document.querySelectorAll('.lang-dropdown a[data-lang]');
+    var label = document.querySelector('.lang-current');
+    for (var i = 0; i < options.length; i++) {
+      var lang = options[i].getAttribute('data-lang');
+      options[i].setAttribute('href', translatePath(path, lang));
+      options[i].classList.toggle('active', lang === current);
+      if (label && lang === current) {
+        label.textContent = options[i].textContent.replace(/^\s+|\s+$/g, '');
+      }
+    }
+
+    // The language dropdown lives inside a `.menu-item` itself, so it has to be
+    // excluded here: prefixing its links with the current language would undo
+    // the per-language URLs set just above.
+    var menuLinks = document.querySelectorAll('.site-nav .menu-item:not(.menu-item-languages) a[href]');
+    for (var j = 0; j < menuLinks.length; j++) {
+      var href = menuLinks[j].getAttribute('href');
+      if (!href || href.charAt(0) !== '/' || href.indexOf('//') === 0) continue;
+      var segments = stripRoot(href).split('/');
+      if (LANGS.indexOf(segments[1]) !== -1) segments.splice(1, 1);
+      var rest = segments.join('/') || '/';
+      menuLinks[j].setAttribute('href', addRoot(current === DEFAULT_LANG ? rest : '/' + current + rest));
+    }
+  }
+
+  function bindSwitcher() {
+    var dropdown = document.querySelector('.lang-dropdown');
+    if (!dropdown) return;
+    dropdown.addEventListener('click', function(e) {
+      var target = e.target.closest('a[data-lang]');
+      if (!target) return;
+      e.preventDefault();
+      storeLang(target.getAttribute('data-lang'));
+      window.location.href = target.getAttribute('href');
+    });
+  }
+
+  // --- Auto redirect (only on first visit, never chosen a language) ---
+  var path = stripRoot(window.location.pathname);
+  var pageLang = languageOf(path);
+  var stored = getStoredLang();
+
+  // Always store current page language as visited
+  storeLang(pageLang);
+
+  // If user has never chosen a language, detect and redirect
+  if (!stored) {
+    var browserLang = detectBrowserLang();
+    // Only redirect if browser language differs from current page language
+    // and we are on the actual homepage (not posts, archives, or other pages)
+    if (browserLang !== pageLang && /^\/(index\.html)?$/.test(path)) {
+      window.location.href = translatePath('/', browserLang);
+    }
+  }
+
+  // --- Header language dropdown ---
+  document.addEventListener('DOMContentLoaded', function() {
+    refreshHeaderLinks();
+    bindSwitcher();
+  });
+  // Keep the header in sync with every pjax navigation.
+  window.addEventListener('pjax:success', refreshHeaderLinks);
+})();
+</script>
+
+  <title>Making AI Deliver a Proof: Inside Anthropic's Rattle | DoneHub</title>
+  
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+<link rel="alternate" href="/atom.xml" title="DoneHub" type="application/atom+xml">
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">DoneHub</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/en/" rel="section"><i class="fa fa-fw fa-home"></i>Home</a>
+
+  </li>
+        <li class="menu-item menu-item-tags">
+
+    <a href="/en/tags/" rel="section"><i class="fa fa-fw fa-tags"></i>Tags</a>
+
+  </li>
+        <li class="menu-item menu-item-categories">
+
+    <a href="/en/categories/" rel="section"><i class="fa fa-fw fa-th"></i>Categories</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/en/archives/" rel="section"><i class="fa fa-fw fa-archive"></i>Archives</a>
+
+  </li>
+        <li class="menu-item menu-item-about">
+
+    <a href="/en/about/" rel="section"><i class="fa fa-fw fa-user"></i>About</a>
+
+  </li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>Search
+        </a>
+      </li>
+      <li class="menu-item menu-item-languages">
+        <a class="lang-switch-btn" role="button" title="Language">
+          <i class="fa fa-language fa-fw"></i>
+          <span class="lang-current">English</span>
+          <i class="fa fa-angle-down fa-fw" style="font-size:12px"></i>
+        </a>
+        <div class="lang-dropdown">
+          
+            <a href="/2026/12/20/113_rattle-proofs-from-source-to-machine-code/index.html" data-lang="zh-CN">中文</a>
+          
+            <a href="/en/2026/12/20/113_rattle-proofs-from-source-to-machine-code-en/index.html" data-lang="en">English</a>
+          
+        </div>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+        <div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocorrect="off" autocapitalize="off"
+           placeholder="搜索..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div id="search-result">
+  <div id="no-result">
+    <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+    </header>
+
+    
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content post">
+            
+
+  <div class="posts-expand">
+      
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="en">
+    <link itemprop="mainEntityOfPage" href="https://donehub.github.io/en/2026/12/20/113_rattle-proofs-from-source-to-machine-code-en/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.jpg">
+      <meta itemprop="name" content="Zou Rongsheng">
+      <meta itemprop="description" content="">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="DoneHub">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          Making AI Deliver a Proof: Inside Anthropic's Rattle
+        </h1>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              <span class="post-meta-item-text">Posted on</span>
+              
+
+              <time title="Created: 2026-12-20 00:00:00 / Modified: 13:14:54" itemprop="dateCreated datePublished" datetime="2026-12-20T00:00:00+08:00">2026-12-20</time>
+            </span>
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              <span class="post-meta-item-text">In</span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                  <a href="/categories/AI/" itemprop="url" rel="index"><span itemprop="name">AI</span></a>
+                </span>
+            </span>
+
+          
+            <span class="post-meta-item" title="Views" id="busuanzi_container_page_pv" style="display: none;">
+              <span class="post-meta-item-icon">
+                <i class="fa fa-eye"></i>
+              </span>
+              <span class="post-meta-item-text">Views: </span>
+              <span id="busuanzi_value_page_pv"></span>
+            </span>
+  
+  <span class="post-meta-item">
+    
+      <span class="post-meta-item-icon">
+        <i class="fa fa-comment-o"></i>
+      </span>
+      <span class="post-meta-item-text">Valine: </span>
+    
+    <a title="valine" href="/en/2026/12/20/113_rattle-proofs-from-source-to-machine-code-en/#valine-comments" itemprop="discussionUrl">
+      <span class="post-comments-count valine-comment-count" data-xid="/en/2026/12/20/113_rattle-proofs-from-source-to-machine-code-en/" itemprop="commentCount"></span>
+    </a>
+  </span>
+  
+  
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        <p><strong>When AI writes most of the code, who proves it right?</strong></p>
+<blockquote>
+<p><strong>Before we start</strong></p>
+<ul>
+<li>This article is based on the first release of the Rattle repository on December 17, 2026 (commit <code>3237c149</code>). The project is a research preview: the team says it is unmaintained, accepts no contributions, and has not been security-audited.</li>
+<li>All code and numbers come from the repository’s documentation and examples. External data is cited where it appears. The performance numbers are the team’s preliminary results and were not reproduced here.</li>
+<li>Building Rattle needs x86-64 Linux, 32 GiB of memory and four to six hours. I had no such environment, so I did not run it.</li>
+<li><code>rattle</code> and <code>antt</code> code blocks have no syntax highlighting on most platforms: read the former as Rust, and for the latter’s symbols see the table in section 4.</li>
+<li>About 40 minutes to read. Subsections marked “advanced” can be skipped without losing the main thread.</li>
+</ul>
+</blockquote>
+<p><strong>Key points</strong></p>
+<ol>
+<li>Rattle is a language that looks like Rust: functions carry contracts, and contracts and proofs are written and checked in a proof assistant called AnTT.</li>
+<li>Its proofs do not stop at the source. They run all the way to x86 machine code, and finally rest on a mathematical model of x86 and Linux.</li>
+<li>The design assumes AI writes code and proofs and humans review only the specs. If the spec is wrong, no proof, however rigorous, helps.</li>
+<li>Parts of the trust chain are still unproved, and the front end is known to miscompile. At this stage it is a research result.</li>
+<li>Even AnTT, the checker that verifies the proofs, has a new kernel and elaborator written by AI agents and faces attacks from the same model family. The reliability of the checker itself is the softest spot in the whole idea.</li>
+</ol>
+<a id="more"></a>
+<h2 id="1-A-memory-safe-sort-that-is-completely-wrong"><a href="#1-A-memory-safe-sort-that-is-completely-wrong" class="headerlink" title="1. A memory-safe sort that is completely wrong"></a>1. A memory-safe sort that is completely wrong</h2><p>Suppose you ask AI to write a sorting function in Rust, and it hands back this:</p>
+<figure class="highlight rust"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="function"><span class="keyword">fn</span> <span class="title">sort</span></span>(data: &amp;<span class="keyword">mut</span> <span class="built_in">Vec</span>&lt;<span class="built_in">i32</span>&gt;) &#123;</span><br><span class="line">    data.clear();</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>The code compiles. Nothing goes out of bounds, there are no dangling pointers, and there are no data races. Checked against “the result is sorted”, it passes too, because an empty array is sorted. It just deleted all your data.</p>
+<p>Rust’s borrow checker cannot catch this kind of bug. What it polices is whether memory gets corrupted. It has no idea you wanted a sort, let alone that not one element may go missing.</p>
+<p><img data-src="/img/rattle-clear-sort-en.png" alt="A memory-safe, completely wrong sort: it compiles and passes the sorted check, while all the data is deleted"></p>
+<p>AI can write tens of thousands of lines a day. A person cannot read that fast, and unit tests only sample. So why should we believe the code is right?</p>
+<p>Rattle, open-sourced by Anthropic in December 2026, gives one answer. Have AI deliver a mathematical proof along with the code, and let a machine check the proof. What follows starts from the most basic concepts and follows the proof all the way down to the machine code the CPU executes.</p>
+<h2 id="2-How-testing-and-proving-differ"><a href="#2-How-testing-and-proving-differ" class="headerlink" title="2. How testing and proving differ"></a>2. How testing and proving differ</h2><p>Start with a simple function, the larger of two 64-bit unsigned integers.</p>
+<p>Testing picks a few inputs and runs them. <code>max(3, 5)</code> returns 5, fine. But <code>max(3, 6)</code>? That one was never run, so strictly speaking you do not know. Two 64-bit integers give 2¹²⁸ combinations, about 3.4×10³⁸. Even at a trillion tests a second, that takes about 10¹⁹ years, far longer than the age of the universe.</p>
+<p>Proving handles it with a case split:</p>
+<ul>
+<li>If <code>a &gt; b</code>, the function returns <code>a</code>. <code>a</code> is bigger than <code>b</code> and is one of the inputs, so it meets the requirement.</li>
+<li>Otherwise the function returns <code>b</code>. <code>b</code> is no smaller than <code>a</code> and is also one of the inputs, so it meets the requirement as well.</li>
+</ul>
+<p>Two cases cover every input; a few lines dispose of 2¹²⁸ combinations at once.</p>
+<p><img data-src="/img/rattle-test-vs-proof-en.png" alt="Testing samples a few points; proving covers the whole input space by case split"></p>
+<p>This method has a classic notation, the Hoare triple:</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">&#123;P&#125;  C  &#123;Q&#125;</span><br></pre></td></tr></table></figure>
+<p><code>P</code> is the precondition: what must hold before the call. <code>C</code> is the program. <code>Q</code> is the postcondition: what is guaranteed once the program finishes. Tony Hoare proposed it in 1969, and for the decades since, academia has worked on using it to prove real programs.</p>
+<p>If the method has been around that long, why has it never caught on? Because it is expensive. A 2009 paper on the seL4 microkernel gave the bill. For a kernel of 8,700 lines of C, the abstract spec took about 4 person-months. Including the Haskell prototype, spec and implementation came to about 2.2 person-years. The proof took about 20 person-years and 200,000 lines of Isabelle scripts, of which roughly 9 person-years went into reusable tools and libraries and about 11 into proofs specific to seL4 (Klein et al., SOSP 2009). An ordinary company cannot afford that.</p>
+<p>AI has a chance to change this arithmetic because of an asymmetry. Finding a proof is hard; checking one is easy, and checking can be handed entirely to a machine. AI can fail a hundred times. As long as the proof it finally submits passes the checker, how many attempts it burned changes nothing. We do not need an AI that never makes a mistake; we need a reliable checker and a spec that says the right thing.</p>
+<p>Rattle is designed around that idea.</p>
+<h2 id="3-What-Rattle-is"><a href="#3-What-Rattle-is" class="headerlink" title="3. What Rattle is"></a>3. What Rattle is</h2><p>The Rattle repository really holds three things:</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>What it is</th>
+<th>Role in the system</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rattle</td>
+<td>A programming language whose syntax and borrowing rules follow Rust, with linear types by default</td>
+<td>Where code is written</td>
+</tr>
+<tr>
+<td>AnTT</td>
+<td>A proof assistant, the same kind of tool as Lean and Agda</td>
+<td>Where specs and proofs are written; also checks proofs</td>
+</tr>
+<tr>
+<td>x86-model</td>
+<td>A mathematical model of x86 processors and Linux processes</td>
+<td>Where proofs end: the stand-in for what the CPU actually does</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A Rattle project (a crate) spreads its content across three directories:</p>
+<ul>
+<li><code>src/</code> holds code, with contracts on functions stating what they need and what they guarantee.</li>
+<li><code>specs/</code> holds specs: AnTT definitions of the mathematical concepts the contracts mention.</li>
+<li><code>proofs/</code> holds proofs showing why the code satisfies the contracts.</li>
+</ul>
+<p>To learn what a crate promises, you only need to read the contracts and <code>specs/</code>. <code>proofs/</code> can be as messy as it likes: AnTT checks every entry, and a failed check fails the build. Rattle also requires that a spec never refer to anything in <code>proofs/</code>, that a proof never leave a hole, and that a crate never declare its own axioms. When a classical axiom such as the law of the excluded middle or the axiom of choice is needed, it is listed explicitly in the Bazel file, and verification prints every axiom that was used.</p>
+<p>The division of labour is clear. Humans review specs, AI writes code and proofs, AnTT checks proofs. The proof layer is not meant to be read by anyone, and that is the pivot the whole design turns on.</p>
+<p><img data-src="/img/rattle-three-pieces-en.png" alt="Rattle&#39;s three pieces, three directories and division of labour"></p>
+<h2 id="4-Reading-an-example"><a href="#4-Reading-an-example" class="headerlink" title="4. Reading an example"></a>4. Reading an example</h2><h3 id="4-1-What-a-contract-looks-like"><a href="#4-1-What-a-contract-looks-like" class="headerlink" title="4.1 What a contract looks like"></a>4.1 What a contract looks like</h3><p>The <code>max</code> in the official tutorial uses <code>u8</code>. The idea is the same as in the previous section:</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">#[total]</span><br><span class="line">pub fn max(x: u8, y: u8) -&gt; u8</span><br><span class="line">    ensures &#123; result ≡ specs.larger x y &#125;</span><br><span class="line">&#123;</span><br><span class="line">    if x &lt; y &#123; y &#125; else &#123; x &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>Remove the <code>#[total]</code> line and the <code>ensures</code> line and what remains is a piece of Rust. The two new pieces are:</p>
+<ul>
+<li><code>#[total]</code> asks you to prove the function always terminates and never panics. Strictly speaking, “always terminates” assumes no thread is starved.</li>
+<li><code>ensures { ... }</code> is the postcondition. The braces hold a mathematical proposition. It is never executed. <code>result</code> is the return value, and <code>specs.larger x y</code> calls a function defined in the spec.</li>
+</ul>
+<p><code>larger</code> is defined in <code>specs/Lib.antt</code>:</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">abbrev pub larger : ℕ → ℕ → ℕ</span><br><span class="line">larger x y &#x3D; cond (ltb x y) y x</span><br></pre></td></tr></table></figure>
+<p>The first line says <code>larger</code> takes two natural numbers (ℕ) and returns one. The second defines it: <code>ltb x y</code> tests <code>x &lt; y</code>, <code>cond</code> is if-else, so the whole line reads “if <code>x &lt; y</code>, take <code>y</code>; otherwise take <code>x</code>“.</p>
+<p><img data-src="/img/rattle-contract-anatomy-en.png" alt="Anatomy of the max contract: the total attribute, the ensures postcondition, and specs.larger"></p>
+<p>The table below lists the main pieces of AnTT syntax used in this article:</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Meaning</th>
+<th>Analogy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>f x y</code></td>
+<td>function call, no parentheses</td>
+<td><code>f(x, y)</code></td>
+</tr>
+<tr>
+<td><code>≡</code>, <code>≢</code></td>
+<td>equal, not equal</td>
+<td><code>==</code>, <code>!=</code></td>
+</tr>
+<tr>
+<td><code>×</code></td>
+<td>and</td>
+<td><code>&amp;&amp;</code></td>
+</tr>
+<tr>
+<td><code>→</code></td>
+<td>implies; in a type, a function</td>
+<td>“if … then …”</td>
+</tr>
+<tr>
+<td><code>(i : ℕ) → P</code></td>
+<td>for every natural number <code>i</code>, <code>P</code> holds</td>
+<td>“for all i”</td>
+</tr>
+<tr>
+<td><code>λ x. ...</code></td>
+<td>anonymous function</td>
+<td>`\</td>
+<td>x\</td>
+<td>…`</td>
+</tr>
+<tr>
+<td><code>abbrev pub</code></td>
+<td>public definition whose body proofs may unfold</td>
+<td><code>pub fn</code>, plus “inlineable”</td>
+</tr>
+<tr>
+<td><code>cond</code>, <code>ltb</code></td>
+<td>if-else, less-than</td>
+<td><code>if</code>, <code>&lt;</code></td>
+</tr>
+<tr>
+<td><code>get_elem? xs i</code></td>
+<td>element <code>i</code> of a list, possibly empty</td>
+<td><code>xs.get(i)</code></td>
+</tr>
+<tr>
+<td><code>{𝓁}</code></td>
+<td>universe-level parameter; copy it into every proof</td>
+<td>treat as boilerplate</td>
+</tr>
+<tr>
+<td><code>⟦ P ⟧</code></td>
+<td>wraps proposition <code>P</code> as a term for use in types and record fields</td>
+<td>quoting a proposition</td>
+</tr>
+<tr>
+<td><code>⊤</code></td>
+<td>trivially true (the top type)</td>
+<td>no constraint on the result</td>
+</tr>
+<tr>
+<td><code>inl</code>, <code>inr</code></td>
+<td>the left and right injections of a sum type</td>
+<td><code>Ok</code>, <code>Err</code></td>
+</tr>
+<tr>
+<td><code>↦</code></td>
+<td>binds a variable in a branch</td>
+<td><code>=&gt;</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>In contracts and specs, values are treated as mathematical objects. This mapping is the key to reading a Rattle contract:</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>In code</th>
+<th>In the contract</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>u8</code>, <code>u64</code> and <code>usize</code></td>
+<td>natural numbers ℕ (subtraction stops at zero)</td>
+</tr>
+<tr>
+<td>signed integers such as <code>i32</code></td>
+<td>integers ℤ</td>
+</tr>
+<tr>
+<td><code>Vec&lt;T&gt;</code>, arrays</td>
+<td>lists <code>List T</code></td>
+</tr>
+<tr>
+<td><code>x: &amp;T</code></td>
+<td><code>x.now</code>, the value it points to</td>
+</tr>
+<tr>
+<td><code>x: &amp;mut T</code></td>
+<td><code>x.old</code> is the value before the call, <code>x.new</code> the value when the borrow ends</td>
+</tr>
+<tr>
+<td><code>Box&lt;T&gt;</code></td>
+<td>just <code>T</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>With <code>old</code> and <code>new</code>, mutation fits into contracts too. The contract of <code>Vec::push</code>, for instance, says the new list is the old list followed by <code>value</code>:</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">pub fn push(&amp;mut self, value: T)</span><br><span class="line">    ensures &#123; self.new ≡ self.old ++ [ value ] &#125;</span><br></pre></td></tr></table></figure>
+<h3 id="4-2-What-a-proof-looks-like"><a href="#4-2-What-a-proof-looks-like" class="headerlink" title="4.2 What a proof looks like"></a>4.2 What a proof looks like</h3><p>The Rattle compiler organises everything a function has to prove into a form waiting to be filled in. For <code>max</code>, the form is called <code>max-needs</code> and has a single field, <code>returns</code>: prove that the return value satisfies <code>ensures</code>. Writing the proof means filling that form in:</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">pub max &#123;𝓁&#125; : needs.max-needs &#123;𝓁&#125;</span><br><span class="line">max &#x3D; record &#123; returns &#x3D; λ known. elim known.if-x-y.branch [ inl way ↦ grind_qf | inr way ↦ grind_qf ] &#125;</span><br></pre></td></tr></table></figure>
+<p>Piece by piece:</p>
+<ul>
+<li><code>record { returns = ... }</code> fills in the <code>returns</code> field of the form, much like constructing a struct in Rust.</li>
+<li><code>λ known. ...</code> is a closure. Its parameter <code>known</code> carries every fact known at that point in the run.</li>
+<li><code>known.if-x-y.branch</code> records which branch <code>if x &lt; y</code> took. <code>elim</code> is like <code>match</code>: one case per branch.</li>
+<li><code>grind_qf</code> is an automatic tactic that searches for a proof using equalities and arithmetic.</li>
+</ul>
+<p>This is the machine version of the case split in section 2.</p>
+<p>What do the entries in a form look like in practice, one proof obligation each? The official exprc example printed the obligations the compiler generates for <code>interpret</code> (abridged):</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">args : &#123; expr : RefValue expr-Expr-Value; &#125;</span><br><span class="line">eval : &#123; result : ℕ; ensures : &#123; value : ⟦word result ≡ twin.eval self.now⟧ … &#125;; range : eval.result &lt; (2 ^ 64); &#125;</span><br><span class="line">cast_signed : &#123; result : ℤ; ensures : … &#125;</span><br><span class="line">to_string-text : &#123; result : string-String-Value; ensures : … &#125;</span><br><span class="line">push : &#123; result : ⊤; ensures : &#123; value : ⟦self.new ≡ self.old ++ specs.utf8.encode character⟧ … &#125; &#125;</span><br><span class="line">goal returns : ⟦result ≡ twin.interpret expr.now⟧</span><br></pre></td></tr></table></figure>
+<p>Every call in the function body adds one entry to the form, holding the callee’s contract. The final line, <code>goal</code>, is what has to be proved. A caller sees only the contract of the function it calls, never the body, which is what lets each function be proved on its own.</p>
+<p>In a real project you rarely write that much by hand. Set a default tactic in <code>proofs/Lib.antt</code>, and the compiler tries it on every goal first. You only handle what it cannot chew through:</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic</span><br></pre></td></tr></table></figure>
+<h3 id="4-3-How-a-loop-gets-proved-invariant-and-measure"><a href="#4-3-How-a-loop-gets-proved-invariant-and-measure" class="headerlink" title="4.3 How a loop gets proved: invariant and measure"></a>4.3 How a loop gets proved: invariant and measure</h3><p><code>max</code> has no loop. Take one that does: finding the position of a value in a slice.</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line">#[total]</span><br><span class="line">pub fn find(items: &amp;[u32], key: u32) -&gt; Option&lt;usize&gt;</span><br><span class="line">    ensures hit &#123; (i : ℕ) → result ≡ Some i → item_at items.now i ≡ Some key &#125;</span><br><span class="line">    ensures miss &#123; result ≡ None → (i : ℕ) → item_at items.now i ≢ Some key &#125;</span><br><span class="line">&#123;</span><br><span class="line">    let mut i &#x3D; 0;</span><br><span class="line">    while i &lt; items.len() &#123;</span><br><span class="line">        if items[i] &#x3D;&#x3D; key &#123;</span><br><span class="line">            return Some(i);</span><br><span class="line">        &#125;</span><br><span class="line">        i +&#x3D; 1;</span><br><span class="line">    &#125;</span><br><span class="line">    None</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>Read aloud, the two <code>ensures</code> clauses say:</p>
+<ul>
+<li><code>hit</code>: if it returns <code>Some(i)</code>, the element at <code>i</code> is <code>key</code>.</li>
+<li><code>miss</code>: if it returns <code>None</code>, <code>key</code> is at no position at all.</li>
+</ul>
+<p><code>miss</code> is the hard one, because it claims something about every position while the loop looks at one position per round. The tool for this is a <strong>loop invariant</strong>: a fact that holds on every iteration. Along with it goes a <strong>measure</strong>: a number that shrinks each round, which proves the loop terminates. Both go in <code>proofs/Invariants.antt</code>:</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">abbrev pub find &#123;𝓁&#125; : find-given &#123;𝓁, _&#125;</span><br><span class="line">find &#x3D; record &#123;</span><br><span class="line">  loop-i &#x3D; λ now. (j : ℕ) → j &lt; now.i → get_elem? now.items.now j ≢ Some now.key;</span><br><span class="line">  loop-i-measure &#x3D; λ now. length now.items - now.i;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p><code>loop-i</code> says: every position below the current <code>i</code> has been checked and none holds <code>key</code>. <code>loop-i-measure</code> is length minus <code>i</code>, down by one every round. When it reaches zero the loop stops.</p>
+<p>With the invariant in place, the default tactic closes most goals and only one case of <code>miss</code> is left to write by hand. The official skill document gives a two-line answer:</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">pub find-returns-clause-miss &#123;𝓁&#125; : find-returns-clause-miss-goal &#123;𝓁&#125;</span><br><span class="line">find-returns-clause-miss known _ i found &#x3D; grind (elements, known.loop-i.invariant i)</span><br></pre></td></tr></table></figure>
+<p>Which says: when the loop exits, <code>i</code> is already at least the length. The invariant says no position below <code>i</code> holds <code>key</code>. Add one lemma about list elements, <code>elements</code>, and <code>grind</code> derives that no position holds <code>key</code> at all.</p>
+<p>Note that the invariant, the measure and the proof never enter <code>src/</code>. The application code stays as written.</p>
+<h3 id="4-4-The-real-development-rhythm"><a href="#4-4-The-real-development-rhythm" class="headerlink" title="4.4 The real development rhythm"></a>4.4 The real development rhythm</h3><p>The skill document the team wrote for AI puts the workflow plainly:</p>
+<ol>
+<li>Write the spec, the code and the contracts.</li>
+<li>Run <code>bazel run //&lt;package&gt;:&lt;crate&gt;.dev</code>. A small crate gives an answer in seconds.</li>
+<li>The output lists every goal not yet proved, with the facts available at that point.</li>
+<li>For each remaining goal, first ask whether it is actually true. If not, strengthen the invariant or a callee’s <code>ensures</code>. If it is, add a lemma.</li>
+<li>Only when the build exits 0 is the work done.</li>
+</ol>
+<p>The document also says something honest: expect to run it twenty times or more. It suggests deliberately breaking the function body after each contract and confirming that the build rejects it, as a check that the contract is not too weak. Formal verification was never a write-once affair, and Rattle does not pretend otherwise.</p>
+<h3 id="4-5-One-complete-proof-from-failure-to-passing"><a href="#4-5-One-complete-proof-from-failure-to-passing" class="headerlink" title="4.5 One complete proof, from failure to passing"></a>4.5 One complete proof, from failure to passing</h3><p>The examples so far are all finished products that already pass. This section takes one small function from the skill document and walks it from the beginning. The function and spec come from the skill document. The goal names are derived from the naming rules in the compiler documentation. I did not run it, so the details of real output are subject to an actual run.</p>
+<p>The task is to pick, from a list of numbers, those below <code>limit</code>, keeping their original order, into a new array. First the spec, in <code>specs/Lib.antt</code>:</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">abbrev pub below : ℕ → List ℕ → List ℕ</span><br><span class="line">below _ [] &#x3D; []</span><br><span class="line">below limit (x ∷ rest) &#x3D; cond (ltb x limit) [ x ] [] ++ below limit rest</span><br></pre></td></tr></table></figure>
+<p>The spec is recursive. An empty list gives an empty result. For a non-empty list, look at the first element: keep it if it is below <code>limit</code>, then append the result for the rest. <code>∷</code> means “put the element at the front of the list”.</p>
+<p>Code and contract:</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line">#[total]</span><br><span class="line">pub fn small(items: &amp;[u32], limit: u32) -&gt; Vec&lt;u32&gt;</span><br><span class="line">    ensures &#123; result ≡ specs.below limit items.now &#125;</span><br><span class="line">&#123;</span><br><span class="line">    let mut kept &#x3D; Vec::new();</span><br><span class="line">    for &amp;x in items &#123;</span><br><span class="line">        if x &lt; limit &#123;</span><br><span class="line">            kept.push(x);</span><br><span class="line">        &#125;</span><br><span class="line">    &#125;</span><br><span class="line">    kept</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p><strong>Round 1: no invariant.</strong> The compiler stops at the loop, asks you for an invariant on <code>loop-x</code>, and prints a declaration skeleton you can paste. The loop is named after the <code>for</code> variable <code>x</code>. <code>now.x-iterator</code> is the part of the list the loop has not processed yet.</p>
+<p><strong>Round 2: an invariant that is too weak.</strong> The first fact that comes to mind is “every number in <code>kept</code> is below <code>limit</code>“. It holds every round, and both “holds on entry” and “preserved” pass. What sticks is the final <code>returns</code>. When the loop exits, the only known fact is that every number in <code>kept</code> is below <code>limit</code>, and <code>kept ≡ below limit items</code> cannot be derived from it, because two things were dropped: which numbers were kept, and in what order. The skill document’s advice is to first ask whether the goal holds given the known facts. It does not, so go back and strengthen the invariant.</p>
+<p><strong>Round 3: the right invariant.</strong></p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">loop-x &#x3D; λ now. now.kept ++ below now.limit now.x-iterator ≡ below now.limit now.items.now;</span><br></pre></td></tr></table></figure>
+<p>Read it as: what has already been kept, appended to what the spec computes for the remainder, equals what the spec computes for the whole list. It stitches “what was done in the past” and “what remains to be done” into the final answer, the most common pattern for writing a loop invariant.</p>
+<p><img data-src="/img/rattle-loop-invariant-en.png" alt="Three rounds of a loop invariant: unwritten, too weak, then right"></p>
+<p>The three goals now each have a way through:</p>
+<ul>
+<li><strong>On entry</strong>: <code>kept</code> is empty, so the remainder is the whole list. <code>[] ++ ys</code> reduces to <code>ys</code> by the definition of <code>++</code>, and the tactic handles it.</li>
+<li><strong>Preserved</strong>: let the remainder be <code>x ∷ rest</code>. By the spec, <code>below limit (x ∷ rest)</code> unfolds to <code>cond (ltb x limit) [ x ] [] ++ below limit rest</code>. In each branch of the <code>if</code>, the tactic learns the value of <code>ltb x limit</code> from the test condition, and one application of associativity, <code>(a ++ b) ++ c ≡ a ++ (b ++ c)</code>, lines it up. <code>below</code> is defined with <code>abbrev</code>, so the tactic can see through it.</li>
+<li><strong>On exit</strong>: the remainder is empty and the invariant becomes <code>kept ++ [] ≡ below limit items</code>. Getting to <code>kept ≡ below limit items</code> still lacks one step: <code>xs ++ [] ≡ xs</code>.</li>
+</ul>
+<p><code>[] ++ ys ≡ ys</code> comes by computation, because <code>++</code> recurses on its first argument. <code>xs ++ [] ≡ xs</code> needs induction on <code>xs</code>, and Rattle’s tactics do not do induction. Fortunately the standard library already has two lemmas, <code>append-nil</code> and <code>append_assoc</code>. Add them to the default tactic’s ruleset:</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">pub ruleset default_tactic &#x3D; (auto, append-nil, append_assoc)</span><br></pre></td></tr></table></figure>
+<p>The build exits 0, and <code>small</code> is proved.</p>
+<p><strong>When the library has no lemma, prove it yourself.</strong> The recipe is “split into cases, then call yourself recursively”. When the spec and the code cut a list in different places, you often need a lemma like this: applying <code>below</code> to two concatenated lists equals applying it to each and concatenating.</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">pub below-append : (limit : ℕ) (xs ys : List ℕ) → below limit (xs ++ ys) ≡ below limit xs ++ below limit ys</span><br><span class="line">below-append _ [] _ &#x3D; refl</span><br><span class="line">below-append limit (x ∷ xs) ys &#x3D; grind (append_assoc, below-append limit xs ys)</span><br></pre></td></tr></table></figure>
+<p>The second line handles the empty list, which holds by definition. <code>refl</code> means both sides compute to the same thing. The third handles <code>x ∷ xs</code>, calling itself on <code>xs</code> for the conclusion there. That is the induction hypothesis, handed to <code>grind</code> with associativity to finish. AnTT checks that the recursive argument really shrinks, so this self-call is a legitimate induction.</p>
+<p><strong>Finally, break it on purpose.</strong> Change <code>x &lt; limit</code> to <code>x &lt;= limit</code>. If <code>x</code> happens to equal <code>limit</code>, the code keeps it while the spec does not want it, and “preserved” becomes a false proposition on that branch, so the build fails. The skill document suggests trying this once after every contract. If the broken version still passes, the contract never pinned the behaviour down.</p>
+<h2 id="5-Five-places-where-it-differs-from-Rust"><a href="#5-Five-places-where-it-differs-from-Rust" class="headerlink" title="5. Five places where it differs from Rust"></a>5. Five places where it differs from Rust</h2><p>Rattle’s syntax follows Rust, and a handful of differences say a lot about its design.</p>
+<h3 id="5-1-Operators-have-to-be-proved"><a href="#5-1-Operators-have-to-be-proved" class="headerlink" title="5.1 Operators have to be proved"></a>5.1 Operators have to be proved</h3><p>In Rust, when <code>a + b</code> overflows, debug builds panic and release builds wrap by default. Rattle does neither; it asks you to prove there is no overflow:</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>You write</th>
+<th>You must prove</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>a + b</code> or <code>a * b</code></td>
+<td>no overflow</td>
+</tr>
+<tr>
+<td><code>a / b</code></td>
+<td><code>b</code> is not zero</td>
+</tr>
+<tr>
+<td><code>a[i]</code></td>
+<td><code>i</code> is in bounds</td>
+</tr>
+<tr>
+<td><code>n as u8</code></td>
+<td>the value fits</td>
+</tr>
+<tr>
+<td>floating point</td>
+<td>the result is not NaN</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A check that has been proved never has to run again. The <code>Vec</code> accessor on the repository home page works this way, with no bounds check:</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">#[total]</span><br><span class="line">pub fn at(&amp;self, index: usize) -&gt; &amp;T</span><br><span class="line">    requires &#123; index &lt; length self.now &#125;</span><br><span class="line">    ensures &#123; specs.IsAt self.now index result.now &#125;</span><br><span class="line">&#123;</span><br><span class="line">    unsafe &#123; &amp;*self.buffer.as_ptr().add(index) &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p><code>requires</code> hands “the index is in bounds” to every caller to prove. Prove it, and the runtime check can be dropped. Many people assume you must choose between safety and performance; here you get both.</p>
+<h3 id="5-2-unsafe-has-to-be-proved-too"><a href="#5-2-unsafe-has-to-be-proved-too" class="headerlink" title="5.2 unsafe has to be proved too"></a>5.2 <code>unsafe</code> has to be proved too</h3><p>The example above uses a raw pointer directly. In Rust, the correctness of an <code>unsafe</code> block is the developer’s own responsibility. In Rattle, <code>unsafe</code> only means the borrow checker cannot handle that stretch; correctness is now proved from program logic. The official claim is that a verified program that calls no external code has no undefined behavior.</p>
+<h3 id="5-3-Types-are-linear-by-default"><a href="#5-3-Types-are-linear-by-default" class="headerlink" title="5.3 Types are linear by default"></a>5.3 Types are linear by default</h3><p>Rust types can be dropped freely. Rattle types must be used exactly once by default. One that is still unused when its scope ends is an error. For Rust-like behavior, write <code>#[derive(Drop)]</code>. Generic parameters work the same: to drop a <code>T</code>, you write <code>T: Drop</code>.</p>
+<h3 id="5-4-What-a-function-may-do-is-written-in-its-attributes"><a href="#5-4-What-a-function-may-do-is-written-in-its-attributes" class="headerlink" title="5.4 What a function may do is written in its attributes"></a>5.4 What a function may do is written in its attributes</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>none</td>
+<td>no undefined behavior, but it may panic or not return, and it cannot do arbitrary IO</td>
+</tr>
+<tr>
+<td><code>#[never_panics]</code></td>
+<td>never panics</td>
+</tr>
+<tr>
+<td><code>#[total]</code></td>
+<td>never panics, and always terminates</td>
+</tr>
+<tr>
+<td><code>#[unconfined]</code></td>
+<td>may exit the process and do arbitrary IO; <code>println!</code> needs it</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A <code>#[total]</code> function cannot do IO, because a system call may block. <code>println!</code> requires the function to be <code>#[unconfined]</code>, and an unconfined function can be neither total nor carry <code>ensures</code>. So a <code>main</code> that prints can promise nothing, and contracts have to sit on the functions it calls.</p>
+<h3 id="5-5-A-Rust-dialect-to-adopt-gradually"><a href="#5-5-A-Rust-dialect-to-adopt-gradually" class="headerlink" title="5.5 A Rust dialect to adopt gradually"></a>5.5 A Rust dialect to adopt gradually</h3><p>Write <code>#![dialect(Rust)]</code> at the top of a file, or simply use a <code>.rs</code> file, and you are in the Rust dialect. There overflow and out-of-bounds panic, NaN is allowed, and behavior is close to plain Rust. The team gives an example: the function below carries not a single contract, and Rattle still proves it memory-safe:</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">fn normalize(word: &amp;str) -&gt; String &#123;</span><br><span class="line">    word.chars()</span><br><span class="line">        .filter(|c| c.is_alphabetic())</span><br><span class="line">        .collect::&lt;String&gt;()</span><br><span class="line">        .to_lowercase()</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>That proves safety only; the function can still panic or compute the wrong result. But it gives existing code a low-friction way in.</p>
+<h2 id="6-Pushing-the-proof-down-to-machine-code"><a href="#6-Pushing-the-proof-down-to-machine-code" class="headerlink" title="6. Pushing the proof down to machine code"></a>6. Pushing the proof down to machine code</h2><h3 id="6-1-Why-the-compiler-has-to-be-proved-too"><a href="#6-1-Why-the-compiler-has-to-be-proved-too" class="headerlink" title="6.1 Why the compiler has to be proved too"></a>6.1 Why the compiler has to be proved too</h3><p>Suppose you have rigorously proved a piece of source code correct. That source still has to go through the compiler and become machine code the CPU can run. If the compiler has a bug, what you proved is a different program from the one that runs.</p>
+<p>Academia has worked on this for years. CompCert is a C compiler proved in Coq (Leroy, CACM 2009); CakeML bootstrapped a compiler in HOL4, down to machine code. Rattle takes the same road, with one difference: it targets a modern systems language with ownership, modelled on Rust.</p>
+<h3 id="6-2-A-trust-chain"><a href="#6-2-A-trust-chain" class="headerlink" title="6.2 A trust chain"></a>6.2 A trust chain</h3><p><img data-src="/img/rattle-trust-chain-en.png" alt="Rattle&#39;s trust chain: green links are proved, orange links are trusted"></p>
+<p>Read from top to bottom:</p>
+<ol>
+<li><strong>Source to MIR</strong>: MIR is the compiler’s intermediate representation. The front end does this step. The front end is proved memory-safe, but whether it translates correctly is trusted.</li>
+<li><strong>MIR</strong>: MIR has a complete formal semantics. Contracts become proof goals here, checked by AnTT.</li>
+<li><strong>MIR to executable</strong>: the back end is verified. Every optimization has to be proved semantics-preserving. Its theorem is called <code>IsCompiledFrom</code>: every fair run of the executable corresponds to a run of the MIR, with the same system calls in the same order and the same way of ending.</li>
+<li><strong>Executable to model</strong>: the theorem above holds on a mathematical model of x86 and Linux; whether the model agrees with the real machine rests on testing.</li>
+</ol>
+<p>The repository home page also calls the back end O3-class, “competitive with LLVM O3”, but the repository gives no comparison data, so for now that is the team’s word.</p>
+<p>The Rattle compiler itself is written in Rattle. A build first compiles AnTT with Cargo, then uses AnTT to run a small Rattle compiler that builds the real one. The compiler then rebuilds itself four times, and the last two O3 builds must be byte-for-byte identical.</p>
+<h3 id="6-3-Three-demos"><a href="#6-3-Three-demos" class="headerlink" title="6.3 Three demos"></a>6.3 Three demos</h3><p><strong>exprc: a compiler with a one-line theorem.</strong> This compiler is written in Rattle and compiles a small expression language to an x86 executable. Its correctness theorem is the contract of <code>compile</code>:</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">pub fn compile(expr: Expr) -&gt; Vec&lt;u8&gt;</span><br><span class="line">    ensures &#123; Prints result (twin.interpret expr) &#125;</span><br></pre></td></tr></table></figure>
+<p>Contracts cannot yet call Rattle functions, so every function a contract needs is written a second time in AnTT under <code>specs/</code> as a “twin”, here <code>twin.interpret</code>. The twin does not have to be trusted, because <code>interpret</code>‘s own contract requires its result to equal <code>twin.interpret</code>. Any disagreement fails the proof.</p>
+<p>What <code>Prints</code> means: on the x86 and Linux model, however Linux loads the file, every fair run writes that text to standard output, does no other visible action, and exits with status 0. Its preconditions are written into the theorem too, for example that standard output is open, that seccomp does not block <code>write</code> and <code>exit_group</code>, and that writing to standard output does not fail. The spec is an interpreter, the theorem is one line, and every assumption is laid out in the open.</p>
+<p><strong>zlib: even the assembly is proved.</strong> The team implemented zlib compression and decompression three times in Rattle: a port of lean-zip’s algorithm, a faster algorithm, and the faster one plus hand-written AVX-512 inline assembly. All three prove the same theorem against the same yardstick, a reference decoder of about 500 lines written from the RFC. The contract of <code>decompress</code> spells out all three outcomes:</p>
+<figure class="highlight plain"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">pub fn decompress(stream: &amp;[u8], out: &amp;mut [u8]) -&gt; Result&lt;usize, Error&gt;</span><br><span class="line">    ensures &#123;</span><br><span class="line">        elim result [</span><br><span class="line">          | Ok n ↦ (n ≤ length out.new) × (twin.decode stream.now ≡ Some (take n out.new))</span><br><span class="line">          | Err Error.Invalid ↦ twin.decode stream.now ≡ None</span><br><span class="line">          | Err Error.TooSmall ↦ (all : List ℕ) → twin.decode stream.now ≡ Some all → length out.new &lt; length all</span><br><span class="line">        ]</span><br><span class="line">    &#125;</span><br></pre></td></tr></table></figure>
+<p>On success, what gets written equals the reference decoder’s output. Returning <code>Invalid</code> means the stream itself is bad. Returning <code>TooSmall</code> means the buffer really cannot hold the result.</p>
+<p>On performance, the team’s preliminary figure is that whole-file decompression is about 1.5× faster than libdeflate. Read that number with its conditions attached. It was tuned on a single processor (AMD Zen 5), the reported results use 42 public files that were not involved in tuning, and the implementation still lacks streaming and preset dictionaries. The team says itself that these numbers are only there to show what Rattle can do, not that this is the best zlib.</p>
+<p><strong>Ray tracing: the proof caught bugs in the scenes.</strong> Its spec is a path tracer over the reals, about 170 lines of AnTT. The team proved two things: the spec converges to the rendering equation in the limit, and both implementations satisfy the spec. The fast implementation uses SIMD, a BVH acceleration structure and multithreading.</p>
+<p>The performance baseline is a C++ renderer that calls Intel Embree. On large scenes with millions of shapes, the Rattle version takes 0.9 to 1.0 times as long as the baseline; on small scenes, 1.2 to 1.6 times. Those numbers were measured on a shared 12-core cloud VM with an older version of the compiler, the ratio between two runs can differ by about 10%, and the test code is not in the repository.</p>
+<p>The more valuable part of this example is the proof process itself. The rendering equation does not have a unique solution for every scene. To prove convergence, the team first had to say what makes a scene “degenerate”. A fully sealed room with white walls that absorb no light, and a lamp inside, accumulates light indefinitely and is theoretically infinitely bright. They added a few conditions on scenes, then checked their own demo scenes against them and found bugs: in the <code>town</code> scene, 64 differently coloured shapes shared a small patch of surface; in <code>hall</code>, 675 shapes reflected all light in one colour channel.</p>
+<p>Besides checking the code, a proof also forces you to think the spec itself through.</p>
+<h2 id="7-More-than-a-language-AnTT-and-the-x86-model"><a href="#7-More-than-a-language-AnTT-and-the-x86-model" class="headerlink" title="7. More than a language: AnTT and the x86 model"></a>7. More than a language: AnTT and the x86 model</h2><p>Rattle’s two foundations carry weight on their own.</p>
+<p><strong>AnTT can check research-grade mathematics.</strong> It implements Cartesian cubical type theory, in the same family as Cubical Agda. The repository has translated almost all of Lean’s Mathlib, with only 88 of 230,940 theorems missing, and the team says a cold-start check takes about 6 minutes on 16 cores. It also checked a Lean proof of the generalized Riemann hypothesis for Dirichlet L-functions, which comes to 1.4 GB of proof term after translation. That proof is by Levent Alpöge. The Lean text was written by Claude, and it has not yet been peer-reviewed.</p>
+<p><strong>The x86 model runs real software.</strong> From reset, the model boots Linux 7.0 to a shell on four processors. GCC compiles programs on it. CPython, OpenJDK with JIT and nginx all run. Doom draws frames. Lean even runs on the model, checking a proof about the model itself. The team also warns that running only shows the model can execute these programs, and that these examples test its rules only weakly. They broke the model’s rules on purpose and many of the examples still ran.</p>
+<h2 id="8-Advanced-where-it-sits"><a href="#8-Advanced-where-it-sits" class="headerlink" title="8. Advanced: where it sits"></a>8. Advanced: where it sits</h2><p>This section is for readers familiar with formal verification and can be skipped.</p>
+<h3 id="8-1-Compared-with-other-tools"><a href="#8-1-Compared-with-other-tools" class="headerlink" title="8.1 Compared with other tools"></a>8.1 Compared with other tools</h3><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Language you write in</th>
+<th>How the proof is made</th>
+<th>Where the proof stops</th>
+<th>What you still trust afterwards</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Verus</td>
+<td>Rust</td>
+<td>SMT solver proves automatically</td>
+<td>Rust source</td>
+<td>rustc, LLVM, the SMT solver</td>
+</tr>
+<tr>
+<td>Creusot</td>
+<td>Rust</td>
+<td>translated to Why3, mostly SMT</td>
+<td>Rust source</td>
+<td>rustc, LLVM, Why3</td>
+</tr>
+<tr>
+<td>Dafny</td>
+<td>Dafny</td>
+<td>SMT solver proves automatically</td>
+<td>Dafny source</td>
+<td>the toolchain after compiling to C#, Go, etc.</td>
+</tr>
+<tr>
+<td>F<em> (Low</em>)</td>
+<td>F*</td>
+<td>dependent types plus SMT</td>
+<td>generated C code</td>
+<td>the C compiler</td>
+</tr>
+<tr>
+<td>CompCert</td>
+<td>C</td>
+<td>Coq proves the compiler itself</td>
+<td>assembly</td>
+<td>part of the front end, the assembler, the linker</td>
+</tr>
+<tr>
+<td>CakeML</td>
+<td>ML dialect</td>
+<td>HOL4</td>
+<td>machine code</td>
+<td>the HOL4 kernel, the processor model</td>
+</tr>
+<tr>
+<td>Rattle</td>
+<td>Rust-like</td>
+<td>AnTT, dependent types plus tactics</td>
+<td>x86 machine code (on a model)</td>
+<td>the front end, AnTT, the x86 and Linux model</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Verus and Creusot are the closest to ordinary Rust developers: the SMT solver does most of the proving, at the price of stopping at the source level. Rattle proves deeper, at the price of switching languages and leaning more on hand-written proofs and tactics.</p>
+<h3 id="8-2-The-logical-foundation"><a href="#8-2-The-logical-foundation" class="headerlink" title="8.2 The logical foundation"></a>8.2 The logical foundation</h3><p>Rattle’s program logic is a concurrent separation logic built directly on the Iris and RustBelt line of research, and the borrow checker follows the ideas of Polonius. A few key design points:</p>
+<ul>
+<li>A function means a “tree of choices”, and a contract is a predicate over how that tree runs.</li>
+<li>A caller sees only the callee’s contract, never its body, so proofs split by function. One theorem at the end connects all the crates.</li>
+<li>The borrow checker itself is untrusted. Its output generates proofs, which AnTT then checks.</li>
+</ul>
+<p>Readers who want to go deeper can start from <code>rattle/logic/README.md</code>.</p>
+<h2 id="9-A-step-back-what-it-cannot-be-trusted-with-yet"><a href="#9-A-step-back-what-it-cannot-be-trusted-with-yet" class="headerlink" title="9. A step back: what it cannot be trusted with yet"></a>9. A step back: what it cannot be trusted with yet</h2><p>The team’s threat model document is candid. A few of its lines are worth remembering.</p>
+<h3 id="9-1-Links-in-the-trust-chain-with-no-proof"><a href="#9-1-Links-in-the-trust-chain-with-no-proof" class="headerlink" title="9.1 Links in the trust chain with no proof"></a>9.1 Links in the trust chain with no proof</h3><ul>
+<li><strong>The front end’s translation is not proved.</strong> The front end is proved memory-safe, but the step from source to MIR is trusted. The team acknowledges that the front end silently miscompiles some programs, for instance selecting a method you did not expect. The proof then describes the MIR the front end generated, which does not match the source you read.</li>
+<li><strong>AnTT’s kernel is new.</strong> In the team’s own words, nobody has read the kernel line by line, and the documentation records five wrong answers given by the kernel, four of them from the current main kernel. There is a slower second kernel for which the team proved that the axiom-free definitions it accepts have a model in Lean, but the proof does not cover the surrounding code and has not been published. Section 11 comes back to the checker’s reliability.</li>
+<li><strong>The x86 model is established by testing.</strong> Its agreement with real CPUs and real Linux rests on tests, not proofs. It also assumes the CPU and the kernel have no bugs, that no debugger is attached to the process, and that the program does not rewrite its own memory through <code>/proc/self/mem</code>.</li>
+<li><strong>The <code>rattle</code> compiler executable itself is not verified</strong>, because it statically links AnTT and musl.</li>
+<li><strong>When C code is called, the C function’s contract is taken as an axiom.</strong> A single false axiom voids every guarantee.</li>
+</ul>
+<h3 id="9-2-A-wrong-spec-defeats-any-proof"><a href="#9-2-A-wrong-spec-defeats-any-proof" class="headerlink" title="9.2 A wrong spec defeats any proof"></a>9.2 A wrong spec defeats any proof</h3><p>This is the most fundamental limit of formal verification.</p>
+<p>Say you want a deduplication function and the spec only says “the output contains no duplicates”. A function that always returns an empty list satisfies it; so does one that keeps only the first element. The spec omits “every element that appeared in the input must be kept” and “the output must not invent elements”, so the proof can be completely correct while the program is not what you wanted. This is the same problem as <code>clear()</code> at the start.</p>
+<p>The Rattle documentation records a subtler trap. A contract pattern written <code>Some LIMIT</code> is meant to say “a <code>Some</code> holding the constant <code>LIMIT</code>“, but in fact <code>LIMIT</code> is taken as a new variable and matches any <code>Some</code>. The contract looks strong and constrains nothing. The skill the team gives AI has a rule written precisely for this: do not weaken a contract or strengthen <code>requires</code> to get a proof through. The authors are clearly aware that the spec is the easiest place for AI to cheat.</p>
+<h3 id="9-3-What-it-does-not-cover-at-all"><a href="#9-3-What-it-does-not-cover-at-all" class="headerlink" title="9.3 What it does not cover at all"></a>9.3 What it does not cover at all</h3><ul>
+<li>Stack overflow and heap exhaustion. The team is blunt about it: a program that overflows its stack at startup can “satisfy” any contract, so you still have to actually run the program.</li>
+<li>Running time, memory usage and side-channel attacks.</li>
+<li>An IO contract describes which system calls a program issues; it does not guarantee what the file ends up containing.</li>
+</ul>
+<h3 id="9-4-What-it-costs-next-to-seL4"><a href="#9-4-What-it-costs-next-to-seL4" class="headerlink" title="9.4 What it costs: next to seL4"></a>9.4 What it costs: next to seL4</h3><p>I recounted the three demos, this time without blank lines and comments:</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>Demo</th>
+<th>Code <code>src/</code></th>
+<th>Spec <code>specs/</code></th>
+<th>Proof <code>proofs/</code></th>
+<th>Proof ÷ code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>zlib</td>
+<td>6,258</td>
+<td>4,938</td>
+<td>11,352</td>
+<td>1.8</td>
+</tr>
+<tr>
+<td>ray tracing</td>
+<td>5,325</td>
+<td>6,904</td>
+<td>16,596</td>
+<td>3.1</td>
+</tr>
+<tr>
+<td>exprc</td>
+<td>713</td>
+<td>377</td>
+<td>3,081</td>
+<td>4.3</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>For reference, seL4 is 8,700 lines of C with 200,000 lines of Isabelle proofs in total, a ratio of about 23 to 1. On the surface Rattle pushes the proof volume down by an order of magnitude. That conclusion does not hold, for four reasons.</p>
+<ol>
+<li><strong>The counting is not the same.</strong> seL4’s 200,000 lines include the verification framework, common libraries and generated proofs. The table counts only each demo’s own directory. Neither Rattle’s program logic (about 390,000 lines of AnTT) nor the standard library’s specs and proofs (about 440,000 lines of AnTT) are included. Count that foundation and the ratio changes completely. Put the other way, the foundation is shared by all programs, and the second and third program do not pay for it again. The seL4 paper also estimates that verifying a new kernel by the same method would cut kernel-specific proof effort from 11 person-years to 6.</li>
+<li><strong>What is proved differs.</strong> seL4 proves functional correctness of an entire kernel, which makes the spec large by itself: the abstract spec alone took 4 person-months. Rattle’s demos all pick problems with very small specs. exprc’s spec is an interpreter, zlib’s is a 500-line reference decoder, ray tracing’s is 170 lines of AnTT. Small spec, complex implementation is exactly where formal verification pays best.</li>
+<li><strong>The degree of automation differs.</strong> Rattle’s borrow checker handles most of the memory reasoning automatically, and the default tactic swallows a large share of the arithmetic and list goals; a human or AI writes only what is left.</li>
+<li><strong>The demos themselves are biased.</strong> zlib’s <code>src/</code> includes the reference decoder and three implementations, and the reference decoder really belongs to the spec. exprc is small, so fixed costs weigh more, which is why its ratio is the largest.</li>
+</ol>
+<p>So the table’s 1.8 to 4.3 times (roughly two to four) and “23 times” cannot be compared directly, and “an order of magnitude cheaper” does not follow either. The safer statement is this: for problems with small specs and complex implementations, once the foundation is thick enough, one program’s proof volume can be brought down to a few times its code. How many person-years or how much compute those few times cost, the repository does not say.</p>
+<p>One more point. <code>specs/</code> is also much larger than “a 500-line reference decoder” suggests, but the lemmas inside are themselves proved, so a person only has to review their statements, not their proofs.</p>
+<p>Coding style has to accommodate the prover too. The team advises against iterator chains and closures that capture <code>&amp;mut</code>, steers clear of <code>dyn</code> and <code>Cell</code>, and prefers plain <code>for</code> loops. Raw pointers need hand-written separation-logic proofs, which costs far more work.</p>
+<p>On Zhihu, a user named 酱紫君 criticised this sharply in <a href="https://www.zhihu.com/question/2117419187467559323" target="_blank" rel="noopener">this thread</a>, arguing that formal verification bloats application code and drains the model’s attention. Half of that is right: the total proof volume is indeed large, and the code does have to be written the way the prover likes. The other half lands less well on Rattle, because invariants, measures and proofs live in separate files and <code>src/</code> usually gains only a few lines of contracts.</p>
+<h2 id="10-What-AI-actually-did-here"><a href="#10-What-AI-actually-did-here" class="headerlink" title="10. What AI actually did here"></a>10. What AI actually did here</h2><p>“AI writes the proofs, humans review the specs” is the design premise. The evidence the repository offers is this:</p>
+<ul>
+<li><strong>AnTT’s new kernel and elaborator were written by AI agents.</strong> The threat model document says both were written by AI agents in December 2026. The new kernel accepted the roughly one million entries the old kernel accepted. With 7,081 errors deliberately injected into the kernel, the tests caught 4,710, and most of the rest were argued to be harmless.</li>
+<li><strong>Much of the security audit went to AI agents as well.</strong> The front end and the trait solver were attacked by AI agents, and so were contract phrasing and the prover. In one run, more than a thousand false propositions were fed to the prover; not one received a wrong verdict, but the run found several ways of writing source that looks like one thing and means another.</li>
+<li><strong>The repository ships two skills written for AI</strong>, one teaching Rattle and one teaching AnTT. The workflow quoted earlier comes from them.</li>
+</ul>
+<p>The repository does not say how much time or compute AI spent writing these proofs, so “AI makes formal verification cheap” is still a direction, not a settled bill. Outside research offers some reference points. AutoVerus uses a large model to generate Verus proofs for Rust code, and proved 137 of 150 tasks on Verus-Bench, over half of them within 30 seconds or three model calls (Yang et al., OOPSLA 2025).</p>
+<h2 id="11-The-central-tension-can-the-checker-itself-be-trusted"><a href="#11-The-central-tension-can-the-checker-itself-be-trusted" class="headerlink" title="11. The central tension: can the checker itself be trusted"></a>11. The central tension: can the checker itself be trusted</h2><p>The whole article rests on one premise, namely that AI can afford to be wrong as long as the checker is reliable. That premise deserves a hearing of its own, and the repository’s own documents supply plenty of counter-evidence.</p>
+<h3 id="11-1-“Checking-is-easier-than-proving”-holds-in-principle"><a href="#11-1-“Checking-is-easier-than-proving”-holds-in-principle" class="headerlink" title="11.1 “Checking is easier than proving” holds in principle"></a>11.1 “Checking is easier than proving” holds in principle</h3><p>Proof assistants have an old principle called the de Bruijn criterion. A proof may be generated by a program of arbitrary complexity, but in the end it is re-checked by a kernel small and simple enough to trust. If the kernel is right, bugs in the proof generator do not affect the conclusion. Rattle is built this way: the borrow checker, the proof generator and every tactic are untrusted, and their output has to pass AnTT’s kernel.</p>
+<h3 id="11-2-In-practice-the-holes-are-around-the-kernel"><a href="#11-2-In-practice-the-holes-are-around-the-kernel" class="headerlink" title="11.2 In practice, the holes are around the kernel"></a>11.2 In practice, the holes are around the kernel</h3><p>AnTT’s soundness record (<code>antt/docs/soundness-record.md</code>) counts known cases of “a false proposition accepted as true”: 31 in total. Of those, 5 were in the kernel (4 in the current main kernel, 1 in the old one), 5 in the elaborator, and 21 in the cache. At release, 8 were still open.</p>
+<p><img data-src="/img/rattle-soundness-record-en.png" alt="Where the 31 known soundness failures came from: 21 in the cache, 5 in the kernel, 5 in the elaborator"></p>
+<p>Those three spots correspond to three links that are easy to overlook:</p>
+<ul>
+<li><strong>The cache.</strong> To check large projects quickly, AnTT caches results per declaration. Once a cache goes stale or gets mixed up, old conclusions can carry over. The team says the cache is the weakest link and asks for an empty cache directory when producing formal conclusions.</li>
+<li><strong>The elaborator.</strong> It translates source into terms the kernel can read. Translate wrong and the kernel checks a different proposition. The kernel can only guarantee “this term has this type”, not “this type is what you meant”. This is the same class of problem as a wrong spec, only inside the tool.</li>
+<li><strong>The kernel itself.</strong> The main kernel has proved false propositions four times since going live. Two of those were 32-bit counter overflows that need tens of GiB of memory to trigger.</li>
+</ul>
+<p>The trusted code is not small either. Per AnTT’s overview document, the main kernel is about 17,000 lines, the code that hands terms to the kernel about 8,000, and the cache reads and rules another 24,000.</p>
+<h3 id="11-3-Written-by-one-model-family-attacked-by-the-same-one"><a href="#11-3-Written-by-one-model-family-attacked-by-the-same-one" class="headerlink" title="11.3 Written by one model family, attacked by the same one"></a>11.3 Written by one model family, attacked by the same one</h3><p>AnTT’s overview document says it is three months old, and that the cores of the two kernels and the elaborator took only days to write. Apart from the main kernel, none of the checkers here were written independently from scratch. The slower kernel was ported from the main one. The whole system was written by one model family and attacked by the same family, and no outside party has audited it.</p>
+<p>That matters more than any individual bug. Safety engineering has a rule of thumb: for redundancy to work, the parts have to fail independently. If the AI writing the code and the AI looking for holes share the same blind spots, attack testing will systematically miss a whole class of problems. The team’s own estimate is that old code has about 150 to 200 defects left, of which 1 to 8 might let a false proposition through via the cache or the host program, plus 0 to 2 in the kernel.</p>
+<h3 id="11-4-The-lines-of-defence-the-team-prepared"><a href="#11-4-The-lines-of-defence-the-team-prepared" class="headerlink" title="11.4 The lines of defence the team prepared"></a>11.4 The lines of defence the team prepared</h3><p>From weakest to strongest:</p>
+<ol>
+<li>Re-check with an empty cache directory, removing the cache question.</li>
+<li>Re-check with <code>antt-core</code> plus the slower kernel. The team proved that the axiom-free definitions this kernel accepts have a model in Lean; the proof does not cover the code around it, and has not been published.</li>
+<li>Use <code>recheck.sh</code> to re-check the program’s verdict on AnTT alone, then have a small verified back end recompile the proved MIR. Now even the <code>rattle</code> compiler itself can be distrusted.</li>
+</ol>
+<p>All of these lower the chance of a single point of failure, but in essence they are still “check it more times”. Real reassurance would need a second checker written by an independent team, outside audits, and more real users.</p>
+<h3 id="11-5-What-this-means-for-“AI-writes-proofs”"><a href="#11-5-What-this-means-for-“AI-writes-proofs”" class="headerlink" title="11.5 What this means for “AI writes proofs”"></a>11.5 What this means for “AI writes proofs”</h3><p>“Checking is easier than proving” is not wrong mathematically, but it assumes the checker itself is correct, and a checker is software too. Once AI makes proofs cheap, what is left of the trusted base, namely the kernel and the elaborator plus the cache rules and the spec itself, becomes the bottleneck of the whole system. Those are precisely the parts least suited to being written by one AI and then audited by the same AI. Rattle at least lays the problem out in full in its documentation, which is valuable in its own right.</p>
+<h2 id="12-How-to-get-started"><a href="#12-How-to-get-started" class="headerlink" title="12. How to get started"></a>12. How to get started</h2><ul>
+<li><strong>Environment</strong>: x86-64 Linux, a CPU with AVX2, 16 GiB of memory to start. Building from source needs 32 GiB and four to six hours, plus rustup, gcc and Bazelisk. Only x86-64 Linux is supported. There is no package manager, and dependencies are managed by Bazel.</li>
+<li><strong>First run</strong>: once built, <code>echo hello | bazel run //tests/programs/cat</code> proves and runs a small program that copies its input. To try the syntax quickly without proving, <code>rattle build --unproved</code> works, but that build carries no guarantees.</li>
+<li><strong>Reading order</strong>: start with <code>rattle/docs/GUIDE.md</code>, then AnTT’s <code>antt/docs/primer.md</code>, and look up specifics in <code>rattle/docs/REFERENCE.md</code>.</li>
+<li><strong>Hand it to AI</strong>: put the two skills from <code>skills/</code> in the repository into your tool’s skill directory. They follow the Agent Skills format.</li>
+<li><strong>Borrow an example</strong>: the skill document has a table of which example to start from for which task, for instance stdin/stdout from <code>tests/programs/cat</code>, recursive data structures and compilers from <code>examples/exprc</code>.</li>
+</ul>
+<h2 id="13-What-this-has-to-do-with-ordinary-engineers"><a href="#13-What-this-has-to-do-with-ordinary-engineers" class="headerlink" title="13. What this has to do with ordinary engineers"></a>13. What this has to do with ordinary engineers</h2><p>Whether Rattle becomes a mainstream language is hard to say right now. The direction it points in is already clear.</p>
+<p><strong>The engineer’s centre of gravity moves toward the spec.</strong> AI will write code and proofs faster and faster; the gate a person can still hold is the spec. Writing down “what I want” accurately, accurately enough that not even <code>clear()</code> can slip through, will be worth more and more.</p>
+<p>Even if you never touch Rattle, three habits are usable today:</p>
+<ol>
+<li><strong>Before writing a function, write its precondition and postcondition in one sentence.</strong> For example, “before the call, <code>index</code> is less than the length; after it returns, the result is the element at <code>index</code>“. Many bugs surface right at this step.</li>
+<li><strong>When writing a loop, think through its invariant.</strong> What fact stays true on every iteration? When the loop exits, do that fact and the exit condition imply the result you want? A loop you cannot state an invariant for is usually a loop with a bug.</li>
+<li><strong>After writing tests, ask whether an empty implementation would pass.</strong> If an implementation that does nothing, or empties the data, passes your tests, the tests are missing a key property. A test for sorting should check both “sorted” and “no element missing”.</li>
+</ol>
+<p>In 1949, Alan Turing gave a talk at Cambridge on how to check a large program, published as <em>Checking a Large Routine</em>. More than seventy years later, Rattle takes that idea from the source all the way down to machine code, and writes down clearly at every link where there is a proof and where there is trust. How far it goes depends on whether the front end and the kernel can be given proofs, and whether the cost of AI writing proofs really comes down.</p>
+<h2 id="References"><a href="#References" class="headerlink" title="References"></a>References</h2><p><strong>Rattle repository</strong> (commit <code>3237c149</code>, <a href="https://github.com/anthropics/rattle" target="_blank" rel="noopener">https://github.com/anthropics/rattle</a>)</p>
+<ul>
+<li>Language guide: <code>rattle/docs/GUIDE.md</code></li>
+<li>Threat model: <code>rattle/docs/THREAT_MODEL.md</code>, <code>rattle/docs/THREAT_MODEL_DETAILS.md</code></li>
+<li>Back end theorem: <code>rattle/compiler/backend/refinement/README.md</code></li>
+<li>Program logic: <code>rattle/logic/README.md</code></li>
+<li>Demos: <code>rattle/examples/exprc</code>, <code>rattle/examples/zlib</code>, <code>rattle/examples/ray_tracer</code></li>
+<li>AnTT: <code>antt/README.md</code>, <code>antt/docs/primer.md</code>, <code>antt/mathlib/README.md</code>, <code>antt/docs/overview.md</code>, <code>antt/docs/soundness-record.md</code></li>
+<li>Naming rules for proof goals: <code>rattle/compiler/proving/derivation/README.md</code></li>
+<li>Re-checking verdicts: <code>rattle/bootstrap/recheck/README.md</code></li>
+<li>x86 model examples: <code>x86-model/x86-examples/README.md</code></li>
+<li>Skills for AI: <code>skills/rattle/SKILL.md</code>, <code>skills/antt/SKILL.md</code></li>
+</ul>
+<p><strong>Papers and external sources</strong></p>
+<ul>
+<li>C. A. R. Hoare. An Axiomatic Basis for Computer Programming. CACM, 1969.</li>
+<li>G. Klein et al. seL4: Formal Verification of an OS Kernel. SOSP, 2009.</li>
+<li>X. Leroy. Formal Verification of a Realistic Compiler. CACM, 2009.</li>
+<li>R. Kumar et al. CakeML: A Verified Implementation of ML. POPL, 2014.</li>
+<li>J. T. Kajiya. The Rendering Equation. SIGGRAPH, 1986.</li>
+<li>R. Jung et al. RustBelt: Securing the Foundations of the Rust Programming Language. POPL, 2018.</li>
+<li>C. Yang et al. AutoVerus: Automated Proof Generation for Rust Code. OOPSLA, 2025. <a href="https://arxiv.org/abs/2409.13082" target="_blank" rel="noopener">https://arxiv.org/abs/2409.13082</a></li>
+<li>A. M. Turing. Checking a Large Routine. 1949.</li>
+<li>Zhihu thread: What do people make of the programming language Rattle released by Anthropic? <a href="https://www.zhihu.com/question/2117419187467559323" target="_blank" rel="noopener">https://www.zhihu.com/question/2117419187467559323</a></li>
+</ul>
+
+    </div>
+
+    
+    
+    
+
+      <footer class="post-footer">
+          
+          <div class="post-tags">
+              <a href="/tags/Rattle/" rel="tag"><i class="fa fa-tag"></i> Rattle</a>
+              <a href="/tags/Anthropic/" rel="tag"><i class="fa fa-tag"></i> Anthropic</a>
+              <a href="/tags/Formal-Verification/" rel="tag"><i class="fa fa-tag"></i> Formal Verification</a>
+          </div>
+
+        
+<div class="post-share">
+  <!-- 自定义分享按钮 -->
+  <div class="share-title">分享到</div>
+  <div class="custom-share-btns">
+    <button class="cs-btn cs-btn-qrcode" onclick="openShareModal()">
+      <span class="cs-icon">📱</span>
+      <span class="cs-label">二维码</span>
+    </button>
+    <button class="cs-btn cs-btn-copy" id="csCopyBtn" onclick="copyPageUrl()">
+      <span class="cs-icon">🔗</span>
+      <span class="cs-label" id="csCopyLabel">复制链接</span>
+    </button>
+  </div>
+
+  <!-- 二维码弹窗 -->
+  <div class="cs-modal-overlay" id="csModalOverlay" onclick="closeShareModal(event)">
+    <div class="cs-modal" onclick="event.stopPropagation()">
+      <button class="cs-modal-close" onclick="closeShareModal()">&times;</button>
+      <div class="cs-modal-title" id="csModalTitle">扫描二维码分享</div>
+      <div class="cs-modal-hint" id="csModalHint"></div>
+      <div class="cs-qrcode" id="csQrcode"></div>
+      <button class="cs-copy-img-btn" id="csCopyImgBtn" onclick="copyQrcodeImage()">
+        <span id="csCopyImgLabel">📋 复制为图片</span>
+      </button>
+      <div class="cs-modal-url" id="csModalUrl"></div>
+    </div>
+  </div>
+
+  <!-- 原有 social-share.js -->
+  <div class="social-share" data-sites="wechat,weibo,qzone,qq,douban"></div>
+</div>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/social-share.js@1.0.16/dist/css/share.min.css">
+<script pjax src="https://cdn.jsdelivr.net/npm/social-share.js@1.0.16/dist/js/social-share.min.js"></script>
+<script pjax src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+
+<style>
+/* 自定义分享按钮 */
+.custom-share-btns {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.cs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  border: 1px solid #e0e0e0;
+  border-radius: 20px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  color: #555;
+  transition: all 0.2s ease;
+  outline: none;
+}
+.cs-btn:hover {
+  border-color: #2563eb;
+  color: #2563eb;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.15);
+}
+.cs-btn:active { transform: scale(0.96); }
+.cs-btn-qrcode:hover { border-color: #2563eb; color: #2563eb; }
+.cs-btn-copy:hover { border-color: #f59e0b; color: #f59e0b; box-shadow: 0 2px 8px rgba(245, 158, 11, 0.15); }
+.cs-icon { font-size: 16px; line-height: 1; }
+.cs-label { white-space: nowrap; }
+
+/* 弹窗 */
+.cs-modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 9999;
+  justify-content: center;
+  align-items: center;
+  backdrop-filter: blur(2px);
+}
+.cs-modal-overlay.active { display: flex; }
+.cs-modal {
+  background: #fff;
+  border-radius: 16px;
+  padding: 28px 32px 24px;
+  max-width: 340px;
+  width: 90%;
+  text-align: center;
+  position: relative;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  animation: csFadeIn 0.2s ease;
+}
+@keyframes csFadeIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+.cs-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  border: none;
+  background: none;
+  font-size: 22px;
+  color: #999;
+  cursor: pointer;
+  line-height: 1;
+  padding: 4px 8px;
+}
+.cs-modal-close:hover { color: #333; }
+.cs-modal-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-bottom: 6px;
+}
+.cs-modal-hint {
+  font-size: 13px;
+  color: #888;
+  margin-bottom: 18px;
+  line-height: 1.5;
+}
+.cs-qrcode {
+  display: inline-block;
+  padding: 12px;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  margin-bottom: 14px;
+}
+.cs-qrcode img { display: block; }
+.cs-copy-img-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 16px;
+  margin-bottom: 14px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 13px;
+  color: #555;
+  transition: all 0.2s;
+}
+.cs-copy-img-btn:hover {
+  border-color: #2563eb;
+  color: #2563eb;
+  background: #f0f4ff;
+}
+.cs-copy-img-btn:active { transform: scale(0.96); }
+.cs-modal-url {
+  font-size: 12px;
+  color: #aaa;
+  word-break: break-all;
+  line-height: 1.5;
+  max-width: 100%;
+}
+
+/* 暗色主题适配 */
+@media (prefers-color-scheme: dark) {
+  .cs-btn {
+    background: #1e293b;
+    border-color: #334155;
+    color: #cbd5e1;
+  }
+  .cs-btn:hover {
+    border-color: #60a5fa;
+    color: #60a5fa;
+  }
+  .cs-btn-copy:hover { border-color: #fbbf24; color: #fbbf24; }
+  .cs-modal {
+    background: #1e293b;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  }
+  .cs-modal-title { color: #e2e8f0; }
+  .cs-modal-hint { color: #94a3b8; }
+  .cs-qrcode { border-color: #334155; }
+  .cs-modal-close { color: #64748b; }
+  .cs-modal-close:hover { color: #e2e8f0; }
+  .cs-modal-url { color: #64748b; }
+  .cs-copy-img-btn {
+    background: #0f172a;
+    border-color: #475569;
+    color: #cbd5e1;
+  }
+  .cs-copy-img-btn:hover {
+    border-color: #60a5fa;
+    color: #60a5fa;
+    background: #1e293b;
+  }
+}
+
+/* 移动端 */
+@media (max-width: 500px) {
+  .custom-share-btns { gap: 8px; }
+  .cs-btn { padding: 7px 14px; font-size: 13px; }
+  .cs-modal { padding: 22px 20px 18px; }
+}
+</style>
+
+<script pjax>
+(function() {
+  var qrcodeInstance = null;
+
+  window.openShareModal = function() {
+    var overlay = document.getElementById('csModalOverlay');
+    var title = document.getElementById('csModalTitle');
+    var hint = document.getElementById('csModalHint');
+    var qrcodeEl = document.getElementById('csQrcode');
+    var urlEl = document.getElementById('csModalUrl');
+    var pageUrl = window.location.href;
+
+    title.textContent = '扫描二维码分享';
+    hint.textContent = '用手机扫码即可在手机上打开本篇文章';
+    urlEl.textContent = pageUrl;
+
+    // 清除旧二维码
+    qrcodeEl.innerHTML = '';
+
+    // 生成新二维码
+    if (typeof QRCode !== 'undefined') {
+      qrcodeInstance = new QRCode(qrcodeEl, {
+        text: pageUrl,
+        width: 200,
+        height: 200,
+        colorDark: '#1a1a2e',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    overlay.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  };
+
+  window.closeShareModal = function(e) {
+    if (e && e.target !== e.currentTarget && e.type === 'click') return;
+    var overlay = document.getElementById('csModalOverlay');
+    overlay.classList.remove('active');
+    document.body.style.overflow = '';
+  };
+
+  // ESC 关闭
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      var overlay = document.getElementById('csModalOverlay');
+      if (overlay.classList.contains('active')) {
+        overlay.classList.remove('active');
+        document.body.style.overflow = '';
+      }
+    }
+  });
+
+  window.copyPageUrl = function() {
+    var btn = document.getElementById('csCopyBtn');
+    var label = document.getElementById('csCopyLabel');
+    var pageUrl = window.location.href;
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(pageUrl).then(function() {
+        showCopied(btn, label);
+      }).catch(function() {
+        fallbackCopy(pageUrl, btn, label);
+      });
+    } else {
+      fallbackCopy(pageUrl, btn, label);
+    }
+  };
+
+  function fallbackCopy(text, btn, label) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showCopied(btn, label); }
+    catch(e) { label.textContent = '复制失败'; }
+    document.body.removeChild(ta);
+  }
+
+  function showCopied(btn, label) {
+    label.textContent = '✅ 已复制';
+    btn.classList.add('cs-copied');
+    setTimeout(function() {
+      label.textContent = '复制链接';
+      btn.classList.remove('cs-copied');
+    }, 2000);
+  }
+
+  window.copyQrcodeImage = function() {
+    var btn = document.getElementById('csCopyImgBtn');
+    var label = document.getElementById('csCopyImgLabel');
+    var qrcodeEl = document.getElementById('csQrcode');
+    var canvas = qrcodeEl.querySelector('canvas');
+
+    if (!canvas) {
+      // qrcodejs 可能用 img 标签渲染，尝试从 img 获取
+      var img = qrcodeEl.querySelector('img');
+      if (img) {
+        // 创建 canvas 从 img 绘制
+        canvas = document.createElement('canvas');
+        canvas.width = img.width || 200;
+        canvas.height = img.height || 200;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+      }
+    }
+
+    if (!canvas) { label.textContent = '❌ 生成失败'; return; }
+
+    canvas.toBlob(function(blob) {
+      if (!blob) { label.textContent = ' 生成失败'; return; }
+
+      if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
+        var item = new ClipboardItem({ 'image/png': blob });
+        navigator.clipboard.write([item]).then(function() {
+          label.textContent = '✅ 已复制';
+          setTimeout(function() { label.textContent = ' 复制为图片'; }, 2000);
+        }).catch(function() {
+          label.textContent = '❌ 复制失败';
+          setTimeout(function() { label.textContent = '📋 复制为图片'; }, 2000);
+        });
+      } else {
+        // fallback: 下载图片
+        var url = canvas.toDataURL('image/png');
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'qrcode.png';
+        a.click();
+        label.textContent = '️ 已下载';
+        setTimeout(function() { label.textContent = '📋 复制为图片'; }, 2000);
+      }
+    }, 'image/png');
+  };
+})();
+</script>
+
+
+        
+
+
+        
+    <div class="post-nav">
+      <div class="post-nav-item">
+    <a href="/en/2026/12/12/112_agent-memory-budget-not-retrieval-en/" rel="prev" title="Agent Memory Is a Budget Problem, Not a Retrieval Problem">
+      <i class="fa fa-chevron-left"></i> Agent Memory Is a Budget Problem, Not a Retrieval Problem
+    </a></div>
+      <div class="post-nav-item"></div>
+    </div>
+      </footer>
+    
+  </article>
+  
+  
+  
+
+  </div>
+
+
+          </div>
+          
+    <div class="comments" id="valine-comments"></div>
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          Table of Contents
+        </li>
+        <li class="sidebar-nav-overview">
+          Overview
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel">
+          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#1-A-memory-safe-sort-that-is-completely-wrong"><span class="nav-number">1.</span> <span class="nav-text">1. A memory-safe sort that is completely wrong</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#2-How-testing-and-proving-differ"><span class="nav-number">2.</span> <span class="nav-text">2. How testing and proving differ</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#3-What-Rattle-is"><span class="nav-number">3.</span> <span class="nav-text">3. What Rattle is</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#4-Reading-an-example"><span class="nav-number">4.</span> <span class="nav-text">4. Reading an example</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#4-1-What-a-contract-looks-like"><span class="nav-number">4.1.</span> <span class="nav-text">4.1 What a contract looks like</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-2-What-a-proof-looks-like"><span class="nav-number">4.2.</span> <span class="nav-text">4.2 What a proof looks like</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-3-How-a-loop-gets-proved-invariant-and-measure"><span class="nav-number">4.3.</span> <span class="nav-text">4.3 How a loop gets proved: invariant and measure</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-4-The-real-development-rhythm"><span class="nav-number">4.4.</span> <span class="nav-text">4.4 The real development rhythm</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-5-One-complete-proof-from-failure-to-passing"><span class="nav-number">4.5.</span> <span class="nav-text">4.5 One complete proof, from failure to passing</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#5-Five-places-where-it-differs-from-Rust"><span class="nav-number">5.</span> <span class="nav-text">5. Five places where it differs from Rust</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#5-1-Operators-have-to-be-proved"><span class="nav-number">5.1.</span> <span class="nav-text">5.1 Operators have to be proved</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-2-unsafe-has-to-be-proved-too"><span class="nav-number">5.2.</span> <span class="nav-text">5.2 unsafe has to be proved too</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-3-Types-are-linear-by-default"><span class="nav-number">5.3.</span> <span class="nav-text">5.3 Types are linear by default</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-4-What-a-function-may-do-is-written-in-its-attributes"><span class="nav-number">5.4.</span> <span class="nav-text">5.4 What a function may do is written in its attributes</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-5-A-Rust-dialect-to-adopt-gradually"><span class="nav-number">5.5.</span> <span class="nav-text">5.5 A Rust dialect to adopt gradually</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#6-Pushing-the-proof-down-to-machine-code"><span class="nav-number">6.</span> <span class="nav-text">6. Pushing the proof down to machine code</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#6-1-Why-the-compiler-has-to-be-proved-too"><span class="nav-number">6.1.</span> <span class="nav-text">6.1 Why the compiler has to be proved too</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-2-A-trust-chain"><span class="nav-number">6.2.</span> <span class="nav-text">6.2 A trust chain</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-3-Three-demos"><span class="nav-number">6.3.</span> <span class="nav-text">6.3 Three demos</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#7-More-than-a-language-AnTT-and-the-x86-model"><span class="nav-number">7.</span> <span class="nav-text">7. More than a language: AnTT and the x86 model</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#8-Advanced-where-it-sits"><span class="nav-number">8.</span> <span class="nav-text">8. Advanced: where it sits</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#8-1-Compared-with-other-tools"><span class="nav-number">8.1.</span> <span class="nav-text">8.1 Compared with other tools</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#8-2-The-logical-foundation"><span class="nav-number">8.2.</span> <span class="nav-text">8.2 The logical foundation</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#9-A-step-back-what-it-cannot-be-trusted-with-yet"><span class="nav-number">9.</span> <span class="nav-text">9. A step back: what it cannot be trusted with yet</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#9-1-Links-in-the-trust-chain-with-no-proof"><span class="nav-number">9.1.</span> <span class="nav-text">9.1 Links in the trust chain with no proof</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#9-2-A-wrong-spec-defeats-any-proof"><span class="nav-number">9.2.</span> <span class="nav-text">9.2 A wrong spec defeats any proof</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#9-3-What-it-does-not-cover-at-all"><span class="nav-number">9.3.</span> <span class="nav-text">9.3 What it does not cover at all</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#9-4-What-it-costs-next-to-seL4"><span class="nav-number">9.4.</span> <span class="nav-text">9.4 What it costs: next to seL4</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#10-What-AI-actually-did-here"><span class="nav-number">10.</span> <span class="nav-text">10. What AI actually did here</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#11-The-central-tension-can-the-checker-itself-be-trusted"><span class="nav-number">11.</span> <span class="nav-text">11. The central tension: can the checker itself be trusted</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#11-1-“Checking-is-easier-than-proving”-holds-in-principle"><span class="nav-number">11.1.</span> <span class="nav-text">11.1 “Checking is easier than proving” holds in principle</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#11-2-In-practice-the-holes-are-around-the-kernel"><span class="nav-number">11.2.</span> <span class="nav-text">11.2 In practice, the holes are around the kernel</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#11-3-Written-by-one-model-family-attacked-by-the-same-one"><span class="nav-number">11.3.</span> <span class="nav-text">11.3 Written by one model family, attacked by the same one</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#11-4-The-lines-of-defence-the-team-prepared"><span class="nav-number">11.4.</span> <span class="nav-text">11.4 The lines of defence the team prepared</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#11-5-What-this-means-for-“AI-writes-proofs”"><span class="nav-number">11.5.</span> <span class="nav-text">11.5 What this means for “AI writes proofs”</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#12-How-to-get-started"><span class="nav-number">12.</span> <span class="nav-text">12. How to get started</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#13-What-this-has-to-do-with-ordinary-engineers"><span class="nav-number">13.</span> <span class="nav-text">13. What this has to do with ordinary engineers</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#References"><span class="nav-number">14.</span> <span class="nav-text">References</span></a></li></ol></div>
+      </div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="Zou Rongsheng"
+      src="/images/avatar.jpg">
+  <p class="site-author-name" itemprop="name">Zou Rongsheng</p>
+  <div class="site-description" itemprop="description"></div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">228</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+            <a href="/categories/">
+          
+        <span class="site-state-item-count">29</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+            <a href="/tags/">
+          
+        <span class="site-state-item-count">99</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author motion-element">
+      <span class="links-of-author-item">
+        <a href="https://github.com/donehub" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;donehub" rel="noopener" target="_blank"><i class="fa fa-fw fa-github"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="https://gitlab.com/donelab" title="GitLab → https:&#x2F;&#x2F;gitlab.com&#x2F;donelab" rel="noopener" target="_blank"><i class="fa fa-fw fa-gitlab"></i>GitLab</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="mailto:stablecarter@gmail.com" title="E-Mail → mailto:stablecarter@gmail.com" rel="noopener" target="_blank"><i class="fa fa-fw fa-envelope"></i>E-Mail</a>
+      </span>
+  </div>
+
+
+
+      </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+  
+  <div class="languages" style="display: none;">
+    <label class="lang-select-label">
+      <i class="fa fa-language"></i>
+      <span>English</span>
+      <i class="fa fa-angle-up" aria-hidden="true"></i>
+    </label>
+    <select class="lang-select" data-canonical="">
+      
+        <option value="zh-CN" data-href="/2026/12/20/113_rattle-proofs-from-source-to-machine-code/index.html" selected="">
+          中文
+        </option>
+      
+        <option value="en" data-href="/en/2026/12/20/113_rattle-proofs-from-source-to-machine-code-en/index.html" selected="">
+          English
+        </option>
+      
+    </select>
+  </div>
+
+        
+
+<div class="copyright">
+  
+  &copy; 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-user"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">Zou Rongsheng</span>
+</div>
+
+        
+<div class="busuanzi-count">
+  <script pjax async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    <span class="post-meta-item" id="busuanzi_container_site_uv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-user"></i>
+      </span>
+      <span class="site-uv" title="总访客量">
+        <span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-eye"></i>
+      </span>
+      <span class="site-pv" title="总访问量">
+        <span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+</div>
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+  <script src="/lib/anime.min.js"></script>
+  <script src="//cdn.jsdelivr.net/gh/theme-next/theme-next-pjax@0/pjax.min.js"></script>
+  <script src="//cdn.jsdelivr.net/npm/jquery@3/dist/jquery.min.js"></script>
+  <script src="//cdn.jsdelivr.net/gh/fancyapps/fancybox@3/dist/jquery.fancybox.min.js"></script>
+  <script src="//cdn.jsdelivr.net/npm/lozad@1/dist/lozad.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/muse.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+  <script>
+var pjax = new Pjax({
+  selectors: [
+    'head title',
+    '#page-configurations',
+    '.content-wrap',
+    '.post-toc-wrap',
+    '.languages',
+    '#pjax'
+  ],
+  switches: {
+    '.post-toc-wrap': Pjax.switches.innerHTML
+  },
+  analytics: false,
+  cacheBust: false,
+  scrollTo : !CONFIG.bookmark.enable
+});
+
+window.addEventListener('pjax:success', () => {
+  document.querySelectorAll('script[pjax], script#page-configurations, #pjax script').forEach(element => {
+    var code = element.text || element.textContent || element.innerHTML || '';
+    var parent = element.parentNode;
+    parent.removeChild(element);
+    var script = document.createElement('script');
+    if (element.id) {
+      script.id = element.id;
+    }
+    if (element.className) {
+      script.className = element.className;
+    }
+    if (element.type) {
+      script.type = element.type;
+    }
+    if (element.src) {
+      script.src = element.src;
+      // Force synchronous loading of peripheral JS.
+      script.async = false;
+    }
+    if (element.getAttribute('pjax') !== null) {
+      script.setAttribute('pjax', '');
+    }
+    if (code !== '') {
+      script.appendChild(document.createTextNode(code));
+    }
+    parent.appendChild(script);
+  });
+  NexT.boot.refresh();
+  // Define Motion Sequence & Bootstrap Motion.
+  if (CONFIG.motion.enable) {
+    NexT.motion.integrator
+      .init()
+      .add(NexT.motion.middleWares.subMenu)
+      .add(NexT.motion.middleWares.postList)
+      .bootstrap();
+  }
+  NexT.utils.updateSidebarPosition();
+});
+</script>
+
+
+
+
+  
+  <script pjax>
+    (function(){
+      var bp = document.createElement('script');
+      var curProtocol = window.location.protocol.split(':')[0];
+      bp.src = (curProtocol === 'https') ? 'https://zz.bdstatic.com/linksubmit/push.js' : 'http://push.zhanzhang.baidu.com/push.js';
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(bp, s);
+    })();
+  </script>
+
+
+
+
+  
+<script src="/js/local-search.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <div id="pjax">
+  
+
+  
+
+  
+
+
+<script>
+NexT.utils.loadComments(document.querySelector('#valine-comments'), () => {
+  NexT.utils.getScript('//unpkg.com/valine/dist/Valine.min.js', () => {
+    var GUEST = ['nick', 'mail', 'link'];
+    var guest = 'nick,mail,link';
+    guest = guest.split(',').filter(item => {
+      return GUEST.includes(item);
+    });
+    new Valine({
+      el         : '#valine-comments',
+      verify     : false,
+      notify     : false,
+      appId      : 'e1rlrL10LAnwowqgQjT6zsWH-gzGzoHsz',
+      appKey     : 'WwnfQwCHnYIEshkQjuCm5qmR',
+      placeholder: "Just go go",
+      avatar     : 'mm',
+      meta       : guest,
+      pageSize   : '10' || 10,
+      visitor    : false,
+      lang       : 'en',
+      path       : location.pathname,
+      recordIP   : false,
+      serverURLs : ''
+    });
+  }, window.Valine);
+});
+</script>
+
+    </div>
+</body>
+</html>
