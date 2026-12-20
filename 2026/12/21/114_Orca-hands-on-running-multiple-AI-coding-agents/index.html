@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#222">
+<meta name="generator" content="Hexo 4.2.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/avicon.jpg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-16x16-next">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next">
+  <link rel="mask-icon" href="/images/avicon.jpg" color="#222">
+  <meta name="google-site-verification" content="8GnrAdfl7gO-GxPzgsB1kmX6vAeJLAX8B8-vFdpAmi4">
+  <meta name="baidu-site-verification" content="codeva-WylAz2Lt8x">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+<link rel="stylesheet" href="/lib/font-awesome/css/font-awesome.min.css">
+  <link rel="stylesheet" href="//cdn.jsdelivr.net/gh/fancyapps/fancybox@3/dist/jquery.fancybox.min.css">
+
+<script id="hexo-configurations">
+    var NexT = window.NexT || {};
+    var CONFIG = {"hostname":"donehub.github.io","root":"/","scheme":"Mist","version":"7.7.2","exturl":false,"sidebar":{"position":"left","display":"post","padding":18,"offset":12,"onmobile":false},"copycode":{"enable":true,"show_result":true,"style":"mac"},"back2top":{"enable":true,"sidebar":false,"scrollpercent":true},"bookmark":{"enable":false,"color":"#222","save":"auto"},"fancybox":true,"mediumzoom":false,"lazyload":true,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"algolia":{"hits":{"per_page":10},"labels":{"input_placeholder":"Search for Posts","hits_empty":"We didn't find any results for the search: ${query}","hits_stats":"${hits} results found in ${time} ms"}},"localsearch":{"enable":true,"trigger":"auto","top_n_per_article":1,"unescape":false,"preload":false},"motion":{"enable":true,"async":false,"transition":{"post_block":"fadeIn","post_header":"slideDownIn","post_body":"slideDownIn","coll_header":"slideLeftIn","sidebar":"slideUpIn"}},"path":"search.json"};
+  </script>
+
+  <meta name="description" content="我电脑上的 AI 编程工具越装越多：Claude Code、Codex、DeepSeek Harness，还有 WorkBuddy。可每次只开一个终端、和一个 agent 来回聊。别的工具装着不用，等它干活的时候我也只能干等。后来装了 Orca，打开以后一时不知道从哪下手。 Orca 是一个开源、免费的桌面工具，自己不写代码，也不带模型，只负责同时指挥几个 AI 编程 agent（Claude C">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Orca 学习与使用">
+<meta property="og:url" content="https://donehub.github.io/2026/12/21/114_Orca-hands-on-running-multiple-AI-coding-agents/index.html">
+<meta property="og:site_name" content="DoneHub">
+<meta property="og:description" content="我电脑上的 AI 编程工具越装越多：Claude Code、Codex、DeepSeek Harness，还有 WorkBuddy。可每次只开一个终端、和一个 agent 来回聊。别的工具装着不用，等它干活的时候我也只能干等。后来装了 Orca，打开以后一时不知道从哪下手。 Orca 是一个开源、免费的桌面工具，自己不写代码，也不带模型，只负责同时指挥几个 AI 编程 agent（Claude C">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://donehub.github.io/img/00-architecture.png">
+<meta property="og:image" content="https://donehub.github.io/img/01-agents-installed.png">
+<meta property="og:image" content="https://donehub.github.io/img/02-agents-available.png">
+<meta property="og:image" content="https://donehub.github.io/img/07-model-picker.png">
+<meta property="og:image" content="https://donehub.github.io/img/03-ai-accounts.png">
+<meta property="og:image" content="https://donehub.github.io/img/28-settings-cli.png">
+<meta property="og:image" content="https://donehub.github.io/img/00-lifecycle.png">
+<meta property="og:image" content="https://donehub.github.io/img/04-welcome.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/05-create-worktree.png">
+<meta property="og:image" content="https://donehub.github.io/img/06-worktree-ready.png">
+<meta property="og:image" content="https://donehub.github.io/img/06b-setup-script.png">
+<meta property="og:image" content="https://donehub.github.io/img/11-codex-done.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/11b-source-control.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/12-diff.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/13-annotate.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/14-send-annotation.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/15-codex-rework.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/20-commit-dialog.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/21-commit-message.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/37-stop-button.png">
+<meta property="og:image" content="https://donehub.github.io/img/38-interrupted.png">
+<meta property="og:image" content="https://donehub.github.io/img/08-parallel.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/10-dsh-chat.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/30-new-tab-menu.png">
+<meta property="og:image" content="https://donehub.github.io/img/16-split-browser.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/17-design-hover.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/18-design-paste.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/19-design-result.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/35-main-new-agent.png">
+<meta property="og:image" content="https://donehub.github.io/img/22-orchestration-dispatch.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/23-orchestration-report.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/27-settings-orchestration.png">
+<meta property="og:image" content="https://donehub.github.io/img/24a-chat-terminal-icon.png">
+<meta property="og:image" content="https://donehub.github.io/img/24-chat-to-terminal.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/31-merge-summary.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/32a-worktree-menu.png">
+<meta property="og:image" content="https://donehub.github.io/img/32-delete-confirm.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/33-after-cleanup.jpg">
+<meta property="og:image" content="https://donehub.github.io/img/34-usage.png">
+<meta property="og:image" content="https://donehub.github.io/img/29-permissions.png">
+<meta property="og:image" content="https://donehub.github.io/img/36-approval-prompt.png">
+<meta property="og:image" content="https://donehub.github.io/img/25-quick-open.png">
+<meta property="og:image" content="https://donehub.github.io/img/26-automation.png">
+<meta property="og:image" content="https://donehub.github.io/img/09-dsh-terminal-error.jpg">
+<meta property="article:published_time" content="2026-12-20T16:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-20T15:02:06.755Z">
+<meta property="article:author" content="Zou Rongsheng">
+<meta property="article:tag" content="Orca">
+<meta property="article:tag" content="AI 编程">
+<meta property="article:tag" content="多智能体">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://donehub.github.io/img/00-architecture.png">
+
+<link rel="canonical" href="https://donehub.github.io/2026/12/21/114_Orca-hands-on-running-multiple-AI-coding-agents/">
+
+
+<script id="page-configurations">
+  // https://hexo.io/docs/variables.html
+  CONFIG.page = {
+    sidebar: "",
+    isHome : false,
+    isPost : true,
+    lang   : 'zh-CN'
+  };
+</script>
+<style>
+/* Header Language Switcher */
+.menu-item-languages { position: relative; cursor: pointer; }
+.lang-switch-btn {
+  display: flex; align-items: center; gap: 4px;
+  color: inherit; text-decoration: none; font-size: 14px;
+  line-height: 20px; padding: 0; border: none; background: none; cursor: pointer;
+  font-family: inherit;
+}
+.lang-switch-btn:hover { color: #fc6423; }
+.lang-switch-btn .fa { font-size: 16px; }
+.lang-dropdown {
+  display: none; position: absolute; top: 100%; right: 0;
+  background: #fff; border: 1px solid #ddd; border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.12); min-width: 120px;
+  z-index: 1000; overflow: hidden; padding-top: 4px;
+}
+.menu-item-languages:hover .lang-dropdown { display: block; }
+.lang-dropdown a {
+  display: block; padding: 8px 16px; color: #555;
+  text-decoration: none; font-size: 14px; white-space: nowrap;
+  transition: background 0.15s;
+}
+.lang-dropdown a:hover { background: #f5f5f5; color: #222; }
+.lang-dropdown a.active { color: #fc6423; font-weight: 600; }
+@media (max-width: 767px) {
+  .menu-item-languages { margin-top: 5px; }
+  .lang-dropdown { position: static; box-shadow: none; border: none; padding-left: 20px; }
+  .menu-item-languages:hover .lang-dropdown { display: block; }
+}
+</style>
+<script>
+(function() {
+  // Hexo pushes its theme-strings fallback into config.language in place
+  // (theme/index.js), so `default` shows up here too and must be dropped.
+  var LANGS = [].concat(["zh-CN","en","default"]).filter(function(lang) {
+    return lang && lang !== 'default';
+  });
+  var DEFAULT_LANG = LANGS[0];
+  var STORAGE_KEY = 'donehub_lang';
+
+  function storeLang(lang) {
+    try { localStorage.setItem(STORAGE_KEY, lang); } catch(e) {}
+  }
+
+  function getStoredLang() {
+    try { return localStorage.getItem(STORAGE_KEY); } catch(e) { return null; }
+  }
+
+  function detectBrowserLang() {
+    var raw = (navigator.language || navigator.userLanguage || '').toLowerCase();
+    return (LANGS.indexOf('en') !== -1 && raw.indexOf('en') === 0) ? 'en' : DEFAULT_LANG;
+  }
+
+  function siteRoot() {
+    // CONFIG is defined at the end of <body>, so it is still undefined while
+    // this script parses; the redirect below falls back to the site root.
+    var value = (typeof CONFIG !== 'undefined' && CONFIG.root) || '/';
+    if (value.charAt(0) !== '/') value = '/' + value;
+    return value.charAt(value.length - 1) === '/' ? value : value + '/';
+  }
+
+  // Site root is stripped from every path we manipulate, and put back on the way out.
+  function stripRoot(path) {
+    var root = siteRoot();
+    if (root !== '/' && path.indexOf(root) === 0) return '/' + path.slice(root.length);
+    return path;
+  }
+
+  function addRoot(path) {
+    var root = siteRoot();
+    return root === '/' ? path : root.replace(/\/$/, '') + path;
+  }
+
+  /**
+   * Language of a path, read from its prefix.
+   *
+   * The URL is the only trustworthy source here: pjax swaps page content
+   * without re-rendering <head>, so anything baked into the markup at build
+   * time keeps describing whichever page was loaded first in the tab.
+   */
+  function languageOf(path) {
+    var segments = path.split('/');
+    if (segments.length > 1 && LANGS.indexOf(segments[1]) !== -1) return segments[1];
+    return DEFAULT_LANG;
+  }
+
+  /**
+   * Counterpart of `path` in `lang`. Mirrors the `i18n_path` helper: swaps the
+   * language prefix and adds/removes the `-en` slug suffix that English post
+   * files carry, so /2026/09/25/foo/ ↔ /en/2026/09/25/foo-en/.
+   */
+  function translatePath(path, lang) {
+    var hasIndex = /\/index\.html$/.test(path);
+    var work = hasIndex ? path.replace(/index\.html$/, '') : path;
+    if (work === '') work = '/';
+
+    var currentLang = languageOf(work);
+    if (currentLang !== DEFAULT_LANG) {
+      work = work.slice(currentLang.length + 1) || '/';
+      if (work.charAt(0) !== '/') work = '/' + work;
+    }
+
+    var isPost = /^\/?\d{4}\/\d{2}\/\d{2}\//.test(work);
+    var target;
+    if (lang === DEFAULT_LANG) {
+      target = isPost ? work.replace(/-en(\/?)$/, '$1') : work;
+    } else if (isPost) {
+      target = '/' + lang + (/-en\/?$/.test(work) ? work : work.replace(/(\/?)$/, '-en$1'));
+    } else {
+      target = '/' + lang + work;
+    }
+
+    if (hasIndex) target = target.replace(/\/$/, '') + '/index.html';
+    return addRoot(target);
+  }
+
+  /**
+   * Rewrite the header links for the page we are actually on.
+   *
+   * The header sits outside every container pjax swaps, and pjax intercepts all
+   * in-site link clicks, so these links keep the URLs baked into the first page
+   * loaded in the tab. Without this, picking a language on /archives/ navigates
+   * to the language version of whatever page started the session.
+   */
+  function refreshHeaderLinks() {
+    var path = stripRoot(window.location.pathname);
+    var current = languageOf(path);
+
+    var options = document.querySelectorAll('.lang-dropdown a[data-lang]');
+    var label = document.querySelector('.lang-current');
+    for (var i = 0; i < options.length; i++) {
+      var lang = options[i].getAttribute('data-lang');
+      options[i].setAttribute('href', translatePath(path, lang));
+      options[i].classList.toggle('active', lang === current);
+      if (label && lang === current) {
+        label.textContent = options[i].textContent.replace(/^\s+|\s+$/g, '');
+      }
+    }
+
+    // The language dropdown lives inside a `.menu-item` itself, so it has to be
+    // excluded here: prefixing its links with the current language would undo
+    // the per-language URLs set just above.
+    var menuLinks = document.querySelectorAll('.site-nav .menu-item:not(.menu-item-languages) a[href]');
+    for (var j = 0; j < menuLinks.length; j++) {
+      var href = menuLinks[j].getAttribute('href');
+      if (!href || href.charAt(0) !== '/' || href.indexOf('//') === 0) continue;
+      var segments = stripRoot(href).split('/');
+      if (LANGS.indexOf(segments[1]) !== -1) segments.splice(1, 1);
+      var rest = segments.join('/') || '/';
+      menuLinks[j].setAttribute('href', addRoot(current === DEFAULT_LANG ? rest : '/' + current + rest));
+    }
+  }
+
+  function bindSwitcher() {
+    var dropdown = document.querySelector('.lang-dropdown');
+    if (!dropdown) return;
+    dropdown.addEventListener('click', function(e) {
+      var target = e.target.closest('a[data-lang]');
+      if (!target) return;
+      e.preventDefault();
+      storeLang(target.getAttribute('data-lang'));
+      window.location.href = target.getAttribute('href');
+    });
+  }
+
+  // --- Auto redirect (only on first visit, never chosen a language) ---
+  var path = stripRoot(window.location.pathname);
+  var pageLang = languageOf(path);
+  var stored = getStoredLang();
+
+  // Always store current page language as visited
+  storeLang(pageLang);
+
+  // If user has never chosen a language, detect and redirect
+  if (!stored) {
+    var browserLang = detectBrowserLang();
+    // Only redirect if browser language differs from current page language
+    // and we are on the actual homepage (not posts, archives, or other pages)
+    if (browserLang !== pageLang && /^\/(index\.html)?$/.test(path)) {
+      window.location.href = translatePath('/', browserLang);
+    }
+  }
+
+  // --- Header language dropdown ---
+  document.addEventListener('DOMContentLoaded', function() {
+    refreshHeaderLinks();
+    bindSwitcher();
+  });
+  // Keep the header in sync with every pjax navigation.
+  window.addEventListener('pjax:success', refreshHeaderLinks);
+})();
+</script>
+
+  <title>Orca 学习与使用 | DoneHub</title>
+  
+
+
+
+
+
+
+  <noscript>
+  <style>
+  .use-motion .brand,
+  .use-motion .menu-item,
+  .sidebar-inner,
+  .use-motion .post-block,
+  .use-motion .pagination,
+  .use-motion .comments,
+  .use-motion .post-header,
+  .use-motion .post-body,
+  .use-motion .collection-header { opacity: initial; }
+
+  .use-motion .site-title,
+  .use-motion .site-subtitle {
+    opacity: initial;
+    top: initial;
+  }
+
+  .use-motion .logo-line-before i { left: initial; }
+  .use-motion .logo-line-after i { right: initial; }
+  </style>
+</noscript>
+
+<link rel="alternate" href="/atom.xml" title="DoneHub" type="application/atom+xml">
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="container use-motion">
+    <div class="headband"></div>
+
+    <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="header-inner"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏">
+      <span class="toggle-line toggle-line-first"></span>
+      <span class="toggle-line toggle-line-middle"></span>
+      <span class="toggle-line toggle-line-last"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <span class="logo-line-before"><i></i></span>
+      <h1 class="site-title">DoneHub</h1>
+      <span class="logo-line-after"><i></i></span>
+    </a>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+
+<nav class="site-nav">
+  <ul id="menu" class="menu">
+        <li class="menu-item menu-item-home">
+
+    <a href="/" rel="section"><i class="fa fa-fw fa-home"></i>首页</a>
+
+  </li>
+        <li class="menu-item menu-item-tags">
+
+    <a href="/tags/" rel="section"><i class="fa fa-fw fa-tags"></i>标签</a>
+
+  </li>
+        <li class="menu-item menu-item-categories">
+
+    <a href="/categories/" rel="section"><i class="fa fa-fw fa-th"></i>分类</a>
+
+  </li>
+        <li class="menu-item menu-item-archives">
+
+    <a href="/archives/" rel="section"><i class="fa fa-fw fa-archive"></i>归档</a>
+
+  </li>
+        <li class="menu-item menu-item-about">
+
+    <a href="/about/" rel="section"><i class="fa fa-fw fa-user"></i>关于</a>
+
+  </li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+      <li class="menu-item menu-item-languages">
+        <a class="lang-switch-btn" role="button" title="Language">
+          <i class="fa fa-language fa-fw"></i>
+          <span class="lang-current">中文</span>
+          <i class="fa fa-angle-down fa-fw" style="font-size:12px"></i>
+        </a>
+        <div class="lang-dropdown">
+          
+            <a href="/2026/12/21/114_Orca-hands-on-running-multiple-AI-coding-agents/index.html" data-lang="zh-CN">中文</a>
+          
+            <a href="/en/2026/12/21/114_Orca-hands-on-running-multiple-AI-coding-agents-en/index.html" data-lang="en">English</a>
+          
+        </div>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+        <div class="search-header">
+  <span class="search-icon">
+    <i class="fa fa-search"></i>
+  </span>
+  <div class="search-input-container">
+    <input autocomplete="off" autocorrect="off" autocapitalize="off"
+           placeholder="搜索..." spellcheck="false"
+           type="search" class="search-input">
+  </div>
+  <span class="popup-btn-close">
+    <i class="fa fa-times-circle"></i>
+  </span>
+</div>
+<div id="search-result">
+  <div id="no-result">
+    <i class="fa fa-spinner fa-pulse fa-5x fa-fw"></i>
+  </div>
+</div>
+
+    </div>
+  </div>
+
+</div>
+    </header>
+
+    
+  <div class="back-to-top">
+    <i class="fa fa-arrow-up"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+
+
+    <main class="main">
+      <div class="main-inner">
+        <div class="content-wrap">
+          
+
+          <div class="content post">
+            
+
+  <div class="posts-expand">
+      
+  
+  
+  <article itemscope itemtype="http://schema.org/Article" class="post-block" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://donehub.github.io/2026/12/21/114_Orca-hands-on-running-multiple-AI-coding-agents/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.jpg">
+      <meta itemprop="name" content="Zou Rongsheng">
+      <meta itemprop="description" content="">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="DoneHub">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          Orca 学习与使用
+        </h1>
+
+        <div class="post-meta">
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="fa fa-calendar-o"></i>
+              </span>
+              <span class="post-meta-item-text">发表于</span>
+
+              <time title="创建时间：2026-12-21 00:00:00" itemprop="dateCreated datePublished" datetime="2026-12-21T00:00:00+08:00">2026-12-21</time>
+            </span>
+              <span class="post-meta-item">
+                <span class="post-meta-item-icon">
+                  <i class="fa fa-calendar-check-o"></i>
+                </span>
+                <span class="post-meta-item-text">更新于</span>
+                <time title="修改时间：2026-12-20 23:02:06" itemprop="dateModified" datetime="2026-12-20T23:02:06+08:00">2026-12-20</time>
+              </span>
+            <span class="post-meta-item">
+              <span class="post-meta-item-icon">
+                <i class="fa fa-folder-o"></i>
+              </span>
+              <span class="post-meta-item-text">分类于</span>
+                <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+                  <a href="/categories/AI/" itemprop="url" rel="index"><span itemprop="name">AI</span></a>
+                </span>
+            </span>
+
+          
+            <span class="post-meta-item" title="阅读次数" id="busuanzi_container_page_pv" style="display: none;">
+              <span class="post-meta-item-icon">
+                <i class="fa fa-eye"></i>
+              </span>
+              <span class="post-meta-item-text">阅读次数：</span>
+              <span id="busuanzi_value_page_pv"></span>
+            </span>
+  
+  <span class="post-meta-item">
+    
+      <span class="post-meta-item-icon">
+        <i class="fa fa-comment-o"></i>
+      </span>
+      <span class="post-meta-item-text">Valine：</span>
+    
+    <a title="valine" href="/2026/12/21/114_Orca-hands-on-running-multiple-AI-coding-agents/#valine-comments" itemprop="discussionUrl">
+      <span class="post-comments-count valine-comment-count" data-xid="/2026/12/21/114_Orca-hands-on-running-multiple-AI-coding-agents/" itemprop="commentCount"></span>
+    </a>
+  </span>
+  
+  
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+
+      
+        <p>我电脑上的 AI 编程工具越装越多：Claude Code、Codex、DeepSeek Harness，还有 WorkBuddy。可每次只开一个终端、和一个 agent 来回聊。别的工具装着不用，等它干活的时候我也只能干等。后来装了 Orca，打开以后一时不知道从哪下手。</p>
+<p><a href="https://github.com/stablyai/orca" target="_blank" rel="noopener">Orca</a> 是一个开源、免费的桌面工具，自己不写代码，也不带模型，只负责同时指挥几个 AI 编程 agent（Claude Code、Codex 等）。它的核心做法是给每个任务开一份隔离的工作副本，让几个 agent 并行改代码，你则在一个窗口里统一审阅、提意见，最后把改动合并回主线。已经在用命令行 agent、又经常想同时推进几件事的人适合它；只用一个 agent、一次只做一件事的话，提升有限。</p>
+<p>于是我拿一个小项目，把 Orca 从安装到收尾完整跑了一遍，测试时间是 2026 年 12 月，版本为 Orca 1.4.315（macOS）。Orca 更新很快，界面细节可能和你看到的不一样。文章按“小白第一次用”的顺序来写：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>章节</th>
+<th>内容</th>
+<th>建议</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>一 ~ 二</td>
+<td>先搞懂几个词，Orca 能管哪些工具，模型怎么接</td>
+<td>必读</td>
+</tr>
+<tr>
+<td>三</td>
+<td>安装和准备工作</td>
+<td>必读</td>
+</tr>
+<tr>
+<td>四</td>
+<td>走通一个任务：从建工作树到提交</td>
+<td>必读，跟着做</td>
+</tr>
+<tr>
+<td>五</td>
+<td>进阶：多个 agent 并行、内置浏览器、agent 指挥 agent</td>
+<td>有兴趣再看</td>
+</tr>
+<tr>
+<td>六</td>
+<td>收工：合并、冲突和清理</td>
+<td>必读，最容易被漏掉</td>
+</tr>
+<tr>
+<td>七 ~ 八</td>
+<td>费用和安全</td>
+<td>必读</td>
+</tr>
+<tr>
+<td>九 ~ 十二</td>
+<td>和开几个终端的区别、其他功能、常见问题、总结</td>
+<td>按需</td>
+</tr>
+</tbody>
+</table>
+</div>
+<a id="more"></a>
+<hr>
+<h2 id="一、先搞懂几个词"><a href="#一、先搞懂几个词" class="headerlink" title="一、先搞懂几个词"></a>一、先搞懂几个词</h2><div class="table-container">
+<table>
+<thead>
+<tr>
+<th>名词</th>
+<th>一句话解释</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>agent</strong>（智能体）</td>
+<td>能自己读代码、改文件、跑命令的 AI 编程助手，比如 Claude Code、Codex。它们大多运行在终端（命令行）里</td>
+</tr>
+<tr>
+<td><strong>模型</strong></td>
+<td>agent 背后真正“思考”的大模型，比如 Claude、GPT、DeepSeek。同一个 agent 可以换不同的模型</td>
+</tr>
+<tr>
+<td><strong>CLI</strong></td>
+<td>命令行程序，在终端里输入命令来使用</td>
+</tr>
+<tr>
+<td><strong>git 仓库</strong></td>
+<td>用 git 管理版本的项目文件夹。Orca 的工作树功能建立在 git 之上，所以项目要是 git 仓库</td>
+</tr>
+<tr>
+<td><strong>分支</strong></td>
+<td>项目的一条独立修改线。在分支上的改动不会影响主线（通常叫 <code>main</code>），确认没问题后再合并回去</td>
+</tr>
+<tr>
+<td><strong>worktree</strong>（工作树）</td>
+<td>同一个仓库的另一份工作副本，对应一个分支，放在单独的文件夹里。几个 agent 各用一个工作树，就不会互相踩脚</td>
+</tr>
+<tr>
+<td><strong>diff</strong></td>
+<td>改动前后的对比，红色是删掉的，绿色是新增的</td>
+</tr>
+<tr>
+<td><strong>暂存（stage）</strong></td>
+<td>挑出要放进下一次提交的改动。先暂存，再提交</td>
+</tr>
+<tr>
+<td><strong>提交（commit）</strong></td>
+<td>把一批改动存成一个版本记录</td>
+</tr>
+<tr>
+<td><strong>合并（merge）</strong></td>
+<td>把分支上的改动并回主线</td>
+</tr>
+<tr>
+<td><strong>冲突（conflict）</strong></td>
+<td>两个分支改了同一处代码，git 不知道该听谁的，需要人（或 agent）来决定</td>
+</tr>
+<tr>
+<td><strong>PR</strong>（拉取请求）</td>
+<td>在 GitHub 等平台上请求把分支合并进主线，方便别人审阅</td>
+</tr>
+<tr>
+<td><strong>聊天模式 / 终端模式</strong></td>
+<td>Orca 里和 agent 对话的两种界面。聊天模式是图形化的对话框；终端模式是 agent 原本的命令行界面（见第 5.4 节）</td>
+</tr>
+<tr>
+<td><strong>token</strong></td>
+<td>模型计算用量和计费的单位，大致对应一小段文字。你发的话和 agent 的回复都算</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Orca 在其中的位置，看这张图：</p>
+<p><img data-src="/img/00-architecture.png" alt="Orca 在哪一层"></p>
+<p>你负责派活和拍板；Orca 负责开工作树、摆窗口、收集 diff，还能让 agent 互相派活；真正写代码的是 agent，用哪个模型由 agent 自己决定。</p>
+<h2 id="二、它能管理哪些工具"><a href="#二、它能管理哪些工具" class="headerlink" title="二、它能管理哪些工具"></a>二、它能管理哪些工具</h2><p>Orca 官方的说法是：<strong>只要能在终端里运行的 agent，都能放进 Orca。</strong> 打开“设置 → 智能体”，可以看到它在本机检测到的 agent：</p>
+<p><img data-src="/img/01-agents-installed.png" alt="已安装的 agent"></p>
+<p>往下翻还有 43 个“可安装”的 agent（OpenCode、Grok、GitHub Copilot、Cursor、Gemini……），装好对应的命令行程序就能用：</p>
+<p><img data-src="/img/02-agents-available.png" alt="可安装的 agent"></p>
+<p>对照我本机装的工具，实测结果如下：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>工具</th>
+<th>能否被 Orca 管理</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude Code</td>
+<td>✅ 可以</td>
+<td>默认 agent，聊天模式实测可用（终端模式我没单独测）</td>
+</tr>
+<tr>
+<td>Codex</td>
+<td>✅ 可以</td>
+<td>直接沿用 Codex 已登录的账号</td>
+</tr>
+<tr>
+<td>DeepSeek Harness</td>
+<td>⚠️ 只能用聊天模式</td>
+<td>终端模式需要额外配置，见第十一节常见问题</td>
+</tr>
+<tr>
+<td>WorkBuddy</td>
+<td>❌ 不能</td>
+<td>它是纯图形界面的桌面应用，没有命令行程序，不符合 Orca 管理 agent 的前提</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>模型是怎么接进来的？</strong> <strong>Orca 不管模型，模型由各个 agent 自己决定。</strong> Orca 只负责启动 agent，agent 平时用什么模型，在 Orca 里就用什么模型。</p>
+<p>所以想换模型，改的是 agent 自己的配置。（不打算换模型的话，可以直接跳到第三节。）以 Claude Code 为例，它可以通过配置文件 <code>~/.claude/settings.json</code> 接入任何兼容 Anthropic 接口的模型服务，比如本地模型代理、第三方模型平台。<code>~</code> 指你的用户主目录。文件不存在就新建一个，已经有内容的话，把下面几项加进已有的 <code>env</code> 里：</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">&#123;</span><br><span class="line">  <span class="attr">"env"</span>: &#123;</span><br><span class="line">    <span class="attr">"ANTHROPIC_BASE_URL"</span>: <span class="string">"&lt;模型服务地址&gt;"</span>,</span><br><span class="line">    <span class="attr">"ANTHROPIC_AUTH_TOKEN"</span>: <span class="string">"&lt;服务给你的密钥&gt;"</span>,</span><br><span class="line">    <span class="attr">"ANTHROPIC_MODEL"</span>: <span class="string">"&lt;模型名&gt;"</span></span><br><span class="line">  &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>如果这个服务里只有一两个模型，最好把 <code>ANTHROPIC_DEFAULT_SONNET_MODEL</code>、<code>ANTHROPIC_DEFAULT_OPUS_MODEL</code>、<code>ANTHROPIC_DEFAULT_HAIKU_MODEL</code> 这几个默认模型变量也设成它支持的模型。Claude Code 在不同场景会自动切换这几档模型，服务里没有的话就会报错。改完后，新启动的 Claude Code 会话才会用上新配置。</p>
+<p>我自己就是这么做的：把 Claude Code 指向了一个本地模型代理，后面接的是 DeepSeek。Orca 这边一项设置都没改，启动的“Claude”就用上了 DeepSeek V4.1 Flash。</p>
+<p>在 Orca 里，聊天框底部有个模型切换器，可以给当前对话换 agent 或换模型：①左边一列是 agent，②右边是这个 agent 可用的模型，③下面是推理强度滑块（让模型多想一会儿还是快点回答，调得越高越慢、越费额度）：</p>
+<p><img data-src="/img/07-model-picker.png" alt="模型与 agent 切换器"></p>
+<p>Codex 用的是它自己登录的 ChatGPT 账户（GPT-6-Luna），DeepSeek Harness 用的是它自己配置的 DeepSeek 模型。在“设置 → AI 提供商账户”里，可以看到各家账户的用量。一个提供商还能添加多个账户，额度用完时自动切换到下一个（目前是测试功能）：</p>
+<p><img data-src="/img/03-ai-accounts.png" alt="AI 账户与用量"></p>
+<h2 id="三、安装和准备"><a href="#三、安装和准备" class="headerlink" title="三、安装和准备"></a>三、安装和准备</h2><h3 id="3-1-前置条件"><a href="#3-1-前置条件" class="headerlink" title="3.1 前置条件"></a>3.1 前置条件</h3><p>在打开 Orca 之前，先确认这几件事：</p>
+<ol>
+<li><strong>电脑上装了 git。</strong> 打开终端（macOS 上按 ⌘ 空格，搜索“终端”），输入 <code>git --version</code>，能看到版本号就行。</li>
+<li><strong>至少装好并登录了一个 agent。</strong> 比如 Claude Code 或 Codex。<strong>先在普通终端里单独运行一次</strong>（输入 <code>claude</code> 或 <code>codex</code>），确认能正常对话，再去 Orca 里用。Orca 只是调用它们，它们自己跑不起来，Orca 里也跑不起来。</li>
+<li><p><strong>你的项目是一个 git 仓库。</strong> 工作树、diff 和提交都依赖 git。如果还不是，在终端里依次运行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">cd</span> &lt;你的项目文件夹&gt;</span><br><span class="line">git init</span><br><span class="line">git add -A</span><br><span class="line">git commit -m <span class="string">"init"</span></span><br></pre></td></tr></table></figure>
+<p>如果最后一步提示 <code>Please tell me who you are</code>，说明这台电脑还没配过 git 用户名，先运行 <code>git config --global user.name &quot;你的名字&quot;</code> 和 <code>git config --global user.email &quot;你的邮箱&quot;</code>，再重新提交。</p>
+</li>
+<li>（可选）想跟着本文的演示项目做，还需要 Node.js 18 以上（跑测试）和 python3（起本地网页）。</li>
+</ol>
+<h3 id="3-2-下载安装"><a href="#3-2-下载安装" class="headerlink" title="3.2 下载安装"></a>3.2 下载安装</h3><p>从官网 <a href="https://orca.dev/download" target="_blank" rel="noopener">orca.dev/download</a> 下载，或者去 GitHub 的 <a href="https://github.com/stablyai/orca/releases" target="_blank" rel="noopener">Releases 页面</a>。macOS、Windows、Linux 都有安装包，装好后像普通软件一样打开。</p>
+<p><strong>界面语言</strong>：本文截图是中文界面。如果你打开看到的是英文，可以在“设置 → 外观 → 语言”里切换。</p>
+<h3 id="3-3-（可选）在普通终端里使用-orca-命令"><a href="#3-3-（可选）在普通终端里使用-orca-命令" class="headerlink" title="3.3 （可选）在普通终端里使用 orca 命令"></a>3.3 （可选）在普通终端里使用 orca 命令</h3><p>Orca 自带的终端里已经可以直接用 <code>orca</code> 命令。如果你想在系统自带的终端（或 iTerm 等）里也用，到“设置 → 通用 → 命令行”打开“在其他终端中使用 orca”：</p>
+<p><img data-src="/img/28-settings-cli.png" alt="在其他终端中使用 orca"></p>
+<p>在 macOS 上，它会创建 <code>/usr/local/bin/orca</code> 这个命令入口，这一步需要管理员权限，可能会让你输入电脑密码。装好后在终端里输入 <code>orca status</code>，看到 Orca 在运行就说明成功了。</p>
+<p>本文的主线基本都用图形界面完成，不装命令行也能跟着做。只有第 5.2 节要敲一条命令，在 Orca 自带的终端里就能敲。命令行的完整用法统一放在文末附录。</p>
+<h3 id="3-4-先把权限调好"><a href="#3-4-先把权限调好" class="headerlink" title="3.4 先把权限调好"></a>3.4 先把权限调好</h3><p><strong>这一步强烈建议在第一次派任务之前做。</strong> Orca 默认用“完全访问”权限启动 agent，也就是 agent 执行任何命令、改任何文件都不会再问你。到“设置 → 智能体 → 新智能体 → 权限”可以改成别的档位。<strong>新手建议选“请求批准”。</strong> 选了之后，agent 每次执行命令前都会在聊天框里弹出一张批准卡片，看清它要做什么再点“允许”就行。四个档位的区别和批准卡片的样子，见第八节。</p>
+<h3 id="3-5-准备一个练手项目"><a href="#3-5-准备一个练手项目" class="headerlink" title="3.5 准备一个练手项目"></a>3.5 准备一个练手项目</h3><p>建议先拿一个小项目练手，不要一上来就用公司的正式项目。我准备了一个只有几个文件的“小费计算器”，故意在 README 里留了 3 个问题：</p>
+<ol>
+<li>人数填 0 时会显示 Infinity；</li>
+<li>结果没有保留两位小数；</li>
+<li>没有深色模式。</li>
+</ol>
+<p>想跟着做的话，把文末附录 B 的脚本存成 <code>create-demo.sh</code>，然后运行：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">bash create-demo.sh</span><br></pre></td></tr></table></figure>
+<p>它会在当前目录下创建一个 <code>tip-calculator</code> 文件夹，里面就是和本文一模一样的演示项目，已经初始化成 git 仓库。</p>
+<h2 id="四、走通一个任务：从建工作树到提交"><a href="#四、走通一个任务：从建工作树到提交" class="headerlink" title="四、走通一个任务：从建工作树到提交"></a>四、走通一个任务：从建工作树到提交</h2><p>一个任务在 Orca 里的完整生命周期是这样的：</p>
+<p><img data-src="/img/00-lifecycle.png" alt="一个任务的完整生命周期"></p>
+<p>agent 改完代码，只走完了一半。这一节先走通第 1 ~ 4 步，第 5 ~ 6 步（合并和清理）放到第六节单独讲。</p>
+<blockquote>
+<p>说明：实测时我是三个工作树同时做的（第五节细讲）。这一节只盯住其中一个任务：<strong>让 Codex 修问题 2（没有保留两位小数）</strong>，从派活一直跟到返工。“创建工作树”和“提交”这两步的截图来自另外两个工作树，操作完全一样。</p>
+</blockquote>
+<h3 id="4-1-添加项目"><a href="#4-1-添加项目" class="headerlink" title="4.1 添加项目"></a>4.1 添加项目</h3><p>第一次打开 Orca 是一个空白欢迎页。点①“添加项目”，选中你的项目文件夹（比如刚才创建的 <code>tip-calculator</code>）。以后也可以点左侧边栏“项目”旁边的 + 号添加。</p>
+<p><img data-src="/img/04-welcome.jpg" alt="欢迎页"></p>
+<p>添加后，左侧边栏的项目下面会出现一个 <code>main</code>，它<strong>就是你原来的项目文件夹本身</strong>。后面新建的工作树会出现在它下面，合并时也是合并回它。</p>
+<h3 id="4-2-创建工作树"><a href="#4-2-创建工作树" class="headerlink" title="4.2 创建工作树"></a>4.2 创建工作树</h3><p>按 ⌘N（Windows/Linux 上是 Ctrl+N）新建一个工作树：①填个名字；②选一个 agent；③点创建。跟着本文做的话，名字填 <code>round-two-decimals</code>，agent 选 Codex（没装 Codex 就选 Claude，后面的任务不用改），截图里就是这样填的。工作树也可以直接从 GitHub issue、PR 或某个分支创建。</p>
+<p><img data-src="/img/05-create-worktree.png" alt="创建工作树"></p>
+<p>几秒钟后工作树就建好了。左侧边栏多了 <code>round-two-decimals</code> 这一项（红框处），中间是和 agent 的聊天窗口，右侧是文件树。</p>
+<p><img data-src="/img/06-worktree-ready.png" alt="工作树就绪"></p>
+<p>第一次建工作树时，Orca 还会从 <code>package.json</code> 识别出 <code>npm install</code>，问你要不要存成“设置脚本”。存下来以后，每次新建工作树都会先自动跑一遍，新工作树拿到手就能直接运行。演示项目没有依赖，存不存都行。正式项目建议存下来。错过了这个提示也没关系，在“设置 → 项目设置 → 你的项目 → 钩子与清理”里随时可以填（红框处）：</p>
+<p><img data-src="/img/06b-setup-script.png" alt="设置脚本"></p>
+<p>需要注意的是，<strong>工作树不在你原来的项目文件夹里</strong>，默认放在 <code>~/orca/workspaces/&lt;项目名&gt;/&lt;工作树名&gt;</code>。分支名会自动加上你的 git 用户名作为前缀。找文件时别在原目录里翻。</p>
+<h3 id="4-3-让-agent-干活"><a href="#4-3-让-agent-干活" class="headerlink" title="4.3 让 agent 干活"></a>4.3 让 agent 干活</h3><p>我在 Codex 的工作树 <code>round-two-decimals</code> 里，在中间的聊天框输入了这样一段任务，回车发送：</p>
+<blockquote>
+<p>README 里的已知问题 2：结果没有保留两位小数。请修改 app.js，让每人应付金额显示为两位小数并带 ¥ 符号（例如 ¥57.50），并在 README 里把问题 2 标记为已修复。完成后运行 npm test。不要提交。</p>
+</blockquote>
+<p>41 秒后 Codex 改完了：改了 <code>app.js</code> 和 <code>README.md</code> 两个文件，测试通过，没有提交。</p>
+<p>怎么知道它干完了？agent 干活时，左侧边栏里这个工作树旁边会有一个转圈的图标，聊天框右下角的发送键会变成停止键 ■。干完后图标停下，停止键变回发送键。如果它需要你确认什么，侧边栏会出现“需要你”的标记。</p>
+<p><img data-src="/img/11-codex-done.jpg" alt="Codex 完成任务"></p>
+<p>这段任务不长，但包含了一个好任务该有的五个要素，可以当模板用：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>要素</th>
+<th>这段任务里对应的话</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>背景</td>
+<td>“README 里的已知问题 2：结果没有保留两位小数”</td>
+<td>让 agent 知道要解决什么问题</td>
+</tr>
+<tr>
+<td>要求</td>
+<td>“两位小数并带 ¥ 符号（例如 ¥57.50）”</td>
+<td>给出具体标准，最好附一个例子</td>
+</tr>
+<tr>
+<td>范围</td>
+<td>“修改 app.js……在 README 里……”</td>
+<td>限定改哪些文件。并行时尤其重要，能减少冲突（见第 6.3 节）</td>
+</tr>
+<tr>
+<td>验收</td>
+<td>“完成后运行 npm test”</td>
+<td>让 agent 自己检查结果</td>
+</tr>
+<tr>
+<td>边界</td>
+<td>“不要提交”</td>
+<td>把提交的决定权留给你，审阅完再提交</td>
+</tr>
+</tbody>
+</table>
+</div>
+<h3 id="4-4-审阅改动，把意见发回给-agent"><a href="#4-4-审阅改动，把意见发回给-agent" class="headerlink" title="4.4 审阅改动，把意见发回给 agent"></a>4.4 审阅改动，把意见发回给 agent</h3><p>agent 说“改完了”，你还得自己看一遍。<strong>审阅是你在整个流程里最重要的工作。</strong></p>
+<p>点右侧面板顶部的“源代码管理”图标（上方红框），能看到这个工作树里改了哪些文件（下方红框）：</p>
+<p><img data-src="/img/11b-source-control.jpg" alt="源代码管理面板"></p>
+<p>点开 <code>app.js</code>，就是标准的 diff 视图：</p>
+<p><img data-src="/img/12-diff.jpg" alt="diff 视图"></p>
+<p>看 diff 时，我会依次检查这三件事：</p>
+<ol>
+<li><strong>改动范围对不对</strong>：改的文件是不是都在预期内，有没有顺手改了无关的地方；</li>
+<li><strong>测试有没有跑</strong>：agent 的回复里一般会写测试结果，没写就让它补跑；</li>
+<li><strong>实现方式合不合适</strong>：这次 Codex 在输出那一行直接加了 <code>toFixed(2)</code>，结果是对的，但格式化逻辑写死在界面代码里，以后别处要显示金额还得再写一遍。</li>
+</ol>
+<p>觉得哪里不满意，不用回到聊天框里打一大段话描述位置。①鼠标移到那一行，行号旁边会出现一个小小的 “+”，点一下；②在弹出的框里写批注。我提的意见是：金额格式化改用 <code>Intl.NumberFormat</code>，抽成 <code>tip.js</code> 里的一个函数，再补个测试。</p>
+<p><img data-src="/img/13-annotate.jpg" alt="写行级批注"></p>
+<p>批注写好后，①顶部出现一个“发送 1 条备注”按钮；②可以发给原来那个 Codex 会话，也可以另开一个新 agent 来处理：</p>
+<p><img data-src="/img/14-send-annotation.jpg" alt="发送批注"></p>
+<p>发给原会话后，Codex 收到的消息里带着文件名、行号和我的批注。不到一分钟，它就按批注在 <code>tip.js</code> 里加了 <code>formatCNY</code> 函数并补了测试（红框处是它的回复）：</p>
+<p><img data-src="/img/15-codex-rework.jpg" alt="按批注修改"></p>
+<p>行级批注会自动带上“哪个文件、哪一行”，可以攒几条意见一次性发送，习惯和在 GitHub 上审阅 PR 一样。在我看来，这是 Orca 最实用的功能。</p>
+<h3 id="4-5-提交"><a href="#4-5-提交" class="headerlink" title="4.5 提交"></a>4.5 提交</h3><p>审阅满意后就可以提交了。在右侧源代码管理面板里先点“全部暂存”，再点提交信息框里的 ✨ 按钮。</p>
+<blockquote>
+<p><strong>注意</strong>：必须先暂存，✨ 按钮才有反应。我第一次点了没动静，就是因为还没暂存。</p>
+</blockquote>
+<p>第一次点 ✨ 会弹出一个设置框：用哪个 agent 来写提交信息、提示词模板是什么（可以引用 <code>{branch}</code>、<code>{stagedPatch}</code> 等变量）。保持默认，点“生成”即可：</p>
+<p><img data-src="/img/20-commit-dialog.jpg" alt="生成提交信息的设置"></p>
+<p>①点 ✨；②生成的提交信息挺规范，有标题有要点。确认没问题，点“提交”就完成了（截图来自深色模式那个工作树）：</p>
+<p><img data-src="/img/21-commit-message.jpg" alt="AI 生成的提交信息"></p>
+<p>到这里，一个任务的“开工”部分就走完了。改动提交在工作树自己的分支上，<strong>但还没有回到 main</strong>。怎么合并回去、用完的工作树怎么处理，见第六节。</p>
+<p>（实测时我只在深色模式那个工作树里用界面提交了，Codex 等其他几个工作树的提交留到第六节一起处理。）</p>
+<h3 id="4-6-agent-跑偏了怎么办"><a href="#4-6-agent-跑偏了怎么办" class="headerlink" title="4.6 agent 跑偏了怎么办"></a>4.6 agent 跑偏了怎么办</h3><p><strong>叫停</strong>：agent 干活时，聊天框右下角的发送键会变成停止键 ■，点一下就能让它停下：</p>
+<p><img data-src="/img/37-stop-button.png" alt="运行中的停止键"></p>
+<p>停下后，聊天记录里会显示“…后中断”，这个会话还在，可以接着给它新的指令：</p>
+<p><img data-src="/img/38-interrupted.png" alt="点停止后中断"></p>
+<p><strong>撤销</strong>：如果它已经把代码改得一团糟，最省事的办法是直接删掉这个工作树（做法见第 6.4 节）。改动只发生在工作树里，main 完全不受影响，这正是用工作树的好处。删除前 Orca 会检查有没有未提交的更改，你确认放弃再删就行。也可以直接在聊天框里告诉 agent “把刚才的改动全部撤销”。</p>
+<h2 id="五、进阶：多个-agent-同时干活"><a href="#五、进阶：多个-agent-同时干活" class="headerlink" title="五、进阶：多个 agent 同时干活"></a>五、进阶：多个 agent 同时干活</h2><p>单个任务走通后，就可以同时开几个了，这才是 Orca 的核心卖点。</p>
+<h3 id="5-1-三个-bug-交给三个-agent"><a href="#5-1-三个-bug-交给三个-agent" class="headerlink" title="5.1 三个 bug 交给三个 agent"></a>5.1 三个 bug 交给三个 agent</h3><p>第四节只跟踪了 Codex 修问题 2。实际上我是把三个问题同时派出去的：Claude 修问题 1，Codex 修问题 2，DeepSeek Harness 做问题 3（深色模式）。做法就是重复第 4.2 节，每次选不同的 agent、发不同的任务。我是第一个在界面里按 ⌘N 建，另外两个用命令行建的（命令见附录 A），效果一样。</p>
+<p>左侧边栏马上出现了三个工作树（红框处），每个旁边的小图标表示里面跑的是哪个 agent、是否还在工作：</p>
+<p><img data-src="/img/08-parallel.jpg" alt="三个工作树并行"></p>
+<p>DeepSeek Harness 在自己的工作树里做深色模式：</p>
+<p><img data-src="/img/10-dsh-chat.jpg" alt="DeepSeek Harness 执行中"></p>
+<p>三个 agent 各自都在一分钟内改完（Claude 23 秒，Codex 41 秒，DeepSeek Harness 46 秒）。每个工作树是独立的分支，改动互不影响。我事后在每个工作树里都跑了一遍 <code>npm test</code>，全部通过。</p>
+<blockquote>
+<p><strong>提醒</strong>：改的时候互不影响，合并的时候却可能冲突。这次 Claude 和 Codex 都改了 <code>app.js</code> 的同一行，合并时果然冲突了。怎么处理、怎么避免，见第六节。</p>
+</blockquote>
+<p><strong>哪些任务适合并行？</strong></p>
+<ul>
+<li><strong>适合</strong>：互不相关的 bug、补文档、补测试、彼此独立的小功能；</li>
+<li><strong>不适合</strong>：要改同一处代码的任务（合并时会冲突），以及后一个要用到前一个结果的任务；</li>
+<li><strong>开几个</strong>：刚开始两三个就够了。真正的瓶颈在你身上。agent 一分钟就能改完，你认真审阅一份 diff 却要好几分钟。开得太多，只会让没人审的改动越堆越多。</li>
+</ul>
+<h3 id="5-2-内置浏览器和设计模式"><a href="#5-2-内置浏览器和设计模式" class="headerlink" title="5.2 内置浏览器和设计模式"></a>5.2 内置浏览器和设计模式</h3><p>深色模式是前端效果，要看了才知道改得对不对。Orca 内置了浏览器：点标签栏上的 + 号，选浏览器图标（红框处），输入网址就能打开。从这个菜单还能新开终端、打开文件，或者直接再启动一个 agent。截图是在 main 里打开的，菜单在哪个工作树里都一样：</p>
+<p><img data-src="/img/30-new-tab-menu.png" alt="新建标签页菜单"></p>
+<p>要在浏览器里看页面，先得起一个本地服务：在 dark-mode 工作树里点 + 号新开一个终端（它就开在这个工作树的文件夹里），运行 <code>npm start</code>，再在内置浏览器里打开 <code>http://localhost:5173</code>。截图里我用的是 5174 端口，效果一样。几个工作树同时起服务时，各自要用不同的端口。</p>
+<p>我把页面开在右侧分屏，左边和 agent 聊天，右边看页面效果：</p>
+<p><img data-src="/img/16-split-browser.jpg" alt="分屏：聊天 + 浏览器"></p>
+<p>DeepSeek Harness 是按“跟随系统深色模式”来写的，要看到效果，得让浏览器以为系统处于深色模式。我在刚才那个 Orca 终端里输入了一条命令 <code>orca set media --color-scheme dark</code>，它只影响 Orca 的内置浏览器，不用动电脑的系统设置。（浏览器菜单里也有一个“外观”选项，我没试。）</p>
+<p>接下来试“设计模式”：①点浏览器地址栏右边的标注按钮；②鼠标移到哪个元素，哪个元素就高亮，还会显示它的尺寸：</p>
+<p><img data-src="/img/17-design-hover.jpg" alt="设计模式选中元素"></p>
+<p>点一下，Orca 会把这个元素的 HTML、计算后的样式、DOM 路径等信息复制下来。粘贴进聊天框，再写一句要求：“把这个按钮在深色模式下改成胶囊样式，宽度占满卡片。”</p>
+<p><img data-src="/img/18-design-paste.jpg" alt="元素上下文粘贴进聊天"></p>
+<p>12 秒后 DeepSeek Harness 改完，刷新页面，按钮变成了胶囊样式（红框处）：</p>
+<p><img data-src="/img/19-design-result.jpg" alt="设计模式效果"></p>
+<p>设计模式省掉了“描述”这一步。不用再费劲向 agent 解释“页面中间那个蓝色按钮”，直接把元素连同它的样式、位置一起交给它，agent 也不会改错元素。</p>
+<h3 id="5-3-编排：让-agent-指挥-agent"><a href="#5-3-编排：让-agent-指挥-agent" class="headerlink" title="5.3 编排：让 agent 指挥 agent"></a>5.3 编排：让 agent 指挥 agent</h3><p>前面都是我自己在派活。Orca 还可以把“派活”这件事也交给 agent。</p>
+<p>我在 main 里启动一个 Claude，让它当协调者。①在左侧边栏选中 main；②点标签栏上的 + 号；③在菜单里选 Claude：</p>
+<p><img data-src="/img/35-main-new-agent.png" alt="在 main 里启动 agent"></p>
+<blockquote>
+<p><strong>注意</strong>：main 就是你原来的项目文件夹，在这里启动的 agent 没有任何隔离，它改的就是你的原文件。所以 main 里的 agent 适合做协调、合并这类事，具体改代码还是交给工作树里的 agent。</p>
+</blockquote>
+<p>下面任务开头的 <code>/orchestration</code>，是 Orca 安装进 Claude Code 的一个技能（skill），作用是教 agent 怎么调用 Orca 去开工作树、派 worker，最后把结果收回来。这类技能在“设置 → 通用 → 供智能体使用的 Orca 技能”里管理（见第 3.3 节的截图）：</p>
+<blockquote>
+<p>/orchestration 你是协调者。请用 Orca 编排把下面两个独立任务分派给两个 worker 并行完成，等它们都做完后给我汇总报告：任务 A（用 codex）：给 tip.js 的 perPerson 函数补充 JSDoc 注释；任务 B（用 claude）：在 README.md 末尾增加“如何运行”一节，说明 npm test 和 npm start。每个 worker 在自己新建的工作树里完成，都不要提交。</p>
+</blockquote>
+<p>它先写好两份任务说明，然后自己调用 Orca 新建了两个工作树（<code>tip-jsdoc</code> 和 <code>readme-run</code>），分别启动 Codex 和 Claude。①左侧边栏里能看到这两个子工作树挂在 main 下面；②聊天框上方显示“2 个运行中”：</p>
+<p><img data-src="/img/22-orchestration-dispatch.jpg" alt="协调者派出两个 worker"></p>
+<p>两个 worker 都完成后，协调者检查了各自的改动，交回一份汇总报告：</p>
+<p><img data-src="/img/23-orchestration-report.jpg" alt="协调者汇总报告"></p>
+<p>注意我特意挑了<strong>两个改不同文件的任务</strong>（一个只改 <code>tip.js</code>，一个只改 <code>README.md</code>），这样它们彼此之间不会冲突。</p>
+<p>在“设置 → 编排”里还能调整 worker 最多嵌套几层、完成后是否自动关闭等。页面下方列出了几种典型用法，比如把大改动拆成几个小 PR、按阶段依次执行等：</p>
+<p><img data-src="/img/27-settings-orchestration.png" alt="编排设置"></p>
+<p><strong>手动派活还是用编排？</strong> 任务就两三个、想自己掌控每一步时，像第 5.1 节那样手动开工作树更直观。任务能拆成好几块、又不想自己盯着等结果时，交给协调者更省心。代价是多了一个协调者会话的消耗，而且拆得好不好，取决于你给协调者的任务说明写得清不清楚，上面那张“好任务五要素”的表同样适用。</p>
+<h3 id="5-4-聊天和终端随时切换"><a href="#5-4-聊天和终端随时切换" class="headerlink" title="5.4 聊天和终端随时切换"></a>5.4 聊天和终端随时切换</h3><p>聊天模式能显示改动文件列表、图片，也能配合行级批注；终端模式是 agent 原生的命令行界面，它自带的斜杠命令（以 / 开头的快捷命令，比如 <code>/help</code>）、快捷键都能用。Orca 两种都支持，而且能中途切换。</p>
+<p>在聊天窗口右上角点终端图标（红框处）：</p>
+<p><img data-src="/img/24a-chat-terminal-icon.png" alt="聊天窗口右上角的终端图标"></p>
+<p>Orca 会从当前会话分叉出一个 Codex 命令行（复制一份当前会话，在命令行里接着聊），前面的对话和改过的文件都会带过去，跑过的测试也在：</p>
+<p><img data-src="/img/24-chat-to-terminal.jpg" alt="聊天转终端"></p>
+<p>如果想让某个 agent 默认就用终端模式打开，可以在“设置 → 智能体 → 智能体打开方式”里改。</p>
+<h2 id="六、收工：合并、冲突和清理"><a href="#六、收工：合并、冲突和清理" class="headerlink" title="六、收工：合并、冲突和清理"></a>六、收工：合并、冲突和清理</h2><p>到上一节结束时，我的演示项目里有 5 个工作树（第五节的 3 个，加上编排派出的 2 个）。改动都还留在各自的工作树里，<code>main</code> 一行都没变。<strong>这时候如果直接关掉 Orca，等于什么都没做。</strong> 这一节讲怎么收尾。</p>
+<h3 id="6-1-先把每个工作树提交"><a href="#6-1-先把每个工作树提交" class="headerlink" title="6.1 先把每个工作树提交"></a>6.1 先把每个工作树提交</h3><p>因为每个任务我都写了“不要提交”，到这一步，5 个工作树里只有深色模式那个按第 4.5 节提交过，其余 4 个的改动都还没提交。<strong>没提交的改动是合并不过去的</strong>，所以第一步是把它们都提交了。</p>
+<p>在界面里就是第 4.5 节的做法：暂存 → ✨ 生成提交信息 → 提交，每个工作树做一遍。我图省事，在终端里用 git 命令一口气提交了剩下 4 个（<code>&lt;工作树路径&gt;</code> 就是第 4.2 节说的 <code>~/orca/workspaces/&lt;项目名&gt;/&lt;工作树名&gt;</code>）：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">git -C &lt;工作树路径&gt; add -A</span><br><span class="line">git -C &lt;工作树路径&gt; commit -m <span class="string">"&lt;提交信息&gt;"</span></span><br></pre></td></tr></table></figure>
+<h3 id="6-2-合并回-main"><a href="#6-2-合并回-main" class="headerlink" title="6.2 合并回 main"></a>6.2 合并回 main</h3><p>这次我是让 agent 来合并的。在 main 里的 Claude 会话（启动方法见第 5.3 节）里发了这样一段话：</p>
+<blockquote>
+<p>请把这 5 个分支按顺序合并到 main：（5 个分支名）。每合并一个就跑一次 npm test。遇到冲突时先告诉我冲突在哪、为什么，再保留双方的功能来解决。最后给我一个合并结果汇总。</p>
+</blockquote>
+<p>（分支名可以在每个工作树的源代码管理面板顶部看到，格式是 <code>&lt;你的 git 用户名&gt;/&lt;工作树名&gt;</code>，比如 <code>&lt;你的 git 用户名&gt;/fix-zero-people</code>。）</p>
+<p>39 秒后，agent 交回了一张汇总表。5 个分支里有 1 个发生了冲突（上方红框），下面还解释了冲突原因和解决办法（下方红框）：</p>
+<p><img data-src="/img/31-merge-summary.jpg" alt="合并结果汇总"></p>
+<p>这个冲突很典型。负责“人数为 0”的 Claude 把显示结果的那一行改成了带错误提示的写法，负责“两位小数”的 Codex 把同一行改成了金额格式化。<strong>两边改的是 <code>app.js</code> 的同一行</strong>，git 不知道该保留哪个。agent 的解决办法是两边都要：先做格式化，出错时显示错误提示。测试文件也有类似的情况，两边都在文件末尾加了测试，agent 把两组测试都保留了。</p>
+<p>合并完成后，我自己又检查了一遍：main 上 5 个分支都已合并，没有残留的冲突标记，9 个测试全部通过。</p>
+<blockquote>
+<p><strong>一定要自己复查。</strong> 冲突是 agent 自己判断着解决的，它可能理解错你的意图。合并后至少跑一遍测试，再打开页面看一眼。</p>
+</blockquote>
+<p>如果你更习惯自己动手，也可以在终端里用 git 命令合并（main 就是你原来的项目文件夹）：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">cd</span> &lt;你的项目目录&gt;</span><br><span class="line">git checkout main</span><br><span class="line">git merge &lt;分支名&gt;     <span class="comment"># 有冲突时，git 会标出冲突的文件，改好后 git add 再 git commit</span></span><br></pre></td></tr></table></figure>
+<h3 id="6-3-怎样少遇到冲突"><a href="#6-3-怎样少遇到冲突" class="headerlink" title="6.3 怎样少遇到冲突"></a>6.3 怎样少遇到冲突</h3><p><strong>git 判断冲突，看的是两边是不是改了同一处代码。</strong> 看上面的汇总表：</p>
+<ul>
+<li><code>tip-jsdoc</code> 给 <code>tip.js</code> 加了注释，<code>fix-zero-people</code> 也改了 <code>tip.js</code>（加输入校验），两者改的位置不同，git 自动合并了，没有冲突；</li>
+<li><code>fix-zero-people</code> 和 <code>round-two-decimals</code> 改的都是 <code>app.js</code> 显示结果的<strong>同一行</strong>，这才冲突了。</li>
+</ul>
+<p>所以几条经验是：</p>
+<ol>
+<li><strong>拆任务时，尽量让每个 agent 改不同的地方。</strong> 改不同的文件最稳妥。同一个文件里改不同的函数，通常也能自动合并。</li>
+<li><strong>几个任务必须改同一处代码时，就别并行了，一个做完再做下一个。</strong> 后一个任务从合并后的 main 上新建工作树。比如这次的问题 1 和问题 2 都要改显示结果的那一行，其实更适合先后做。</li>
+<li><strong>合并的顺序有讲究。</strong> 先合并改动小、基础性的分支，再合并依赖它的。</li>
+<li><strong>工作树不要放太久。</strong> main 变化越多，合并时越容易冲突。</li>
+</ol>
+<h3 id="6-4-删除用完的工作树"><a href="#6-4-删除用完的工作树" class="headerlink" title="6.4 删除用完的工作树"></a>6.4 删除用完的工作树</h3><p>合并完成后，工作树就没用了，留着只会让侧边栏越来越乱、占用磁盘。</p>
+<p>在左侧边栏右键点某个工作树，选“删除”。右键菜单这张是后来补拍的，所以侧边栏里只剩一个工作树：</p>
+<p><img data-src="/img/32a-worktree-menu.png" alt="工作树右键菜单"></p>
+<p>Orca 会先帮你检查有没有未提交的更改。下面的确认框是当时删 <code>tip-jsdoc</code> 时截的，图里显示“没有未提交的更改”，可以放心删除。说明里还写了，已合并的分支会一并删除：</p>
+<p><img data-src="/img/32-delete-confirm.jpg" alt="删除确认"></p>
+<p>第一个我在界面里删，剩下 4 个用命令行 <code>orca worktree rm</code> 删的。全部清理完，侧边栏只剩下 main（红框处），回到了干净的状态：</p>
+<p><img data-src="/img/33-after-cleanup.jpg" alt="清理完成"></p>
+<blockquote>
+<p><strong>一个小差别</strong>：在界面里删除工作树会顺便删掉已合并的分支；用命令行 <code>orca worktree rm</code> 删除时，分支会保留下来，需要再用 <code>git branch -d &lt;分支名&gt;</code> 手动删掉。</p>
+</blockquote>
+<h2 id="七、费用：并行意味着加倍消耗"><a href="#七、费用：并行意味着加倍消耗" class="headerlink" title="七、费用：并行意味着加倍消耗"></a>七、费用：并行意味着加倍消耗</h2><p>Orca 本身是开源免费的（MIT 协议），<strong>花钱的是 agent 背后的模型。</strong></p>
+<p>这一点在并行时特别容易被忽略：</p>
+<ul>
+<li>三个 agent 同时干活，大致就是三倍的 token 消耗或订阅额度；</li>
+<li>编排时，协调者还会再派出 worker，每个 worker 都是一个独立的 agent 会话；</li>
+<li>让 agent 审阅、返工、合并，每一轮都要消耗额度。</li>
+</ul>
+<p>在“设置 → 用量与账户”里能看到这些统计（红框处）。截图时我已经启动过 18 个 agent，agent 累计工作约 7 分钟：</p>
+<p><img data-src="/img/34-usage.png" alt="用量统计"></p>
+<p>几点建议：</p>
+<ol>
+<li><strong>刚开始别一次开太多。</strong> 先两三个并行，熟悉了再加。</li>
+<li><strong>简单任务用便宜的模型。</strong> 写注释、改文档这类活，不需要最强的模型。在聊天框底部的模型切换器里就能换。</li>
+<li><strong>打开 token 统计。</strong> 用量页面下方可以为 Claude、Codex 等开启 token 跟踪，它会扫描本地日志，汇总各家的 token 用量。</li>
+<li><strong>想知道订阅额度还剩多少</strong>，到“设置 → AI 提供商账户”里看（见第二节截图）。</li>
+</ol>
+<h2 id="八、安全：权限到底怎么设"><a href="#八、安全：权限到底怎么设" class="headerlink" title="八、安全：权限到底怎么设"></a>八、安全：权限到底怎么设</h2><p>前面提到，Orca 默认给 agent “完全访问”权限。具体来说，它启动 Claude 时带了 <code>--dangerously-skip-permissions</code>，启动 Codex 时带了 <code>--dangerously-bypass-approvals-and-sandbox</code>。这两个参数的名字里都有 dangerously（危险），意思是 agent 执行命令、删改文件都不会再征求你的同意。</p>
+<p>我这次实测用的就是默认的“完全访问”，因为是练手项目，所以前面截图里的 agent 从来不问就直接执行。正式使用时不建议这样。</p>
+<p>在“设置 → 智能体 → 新智能体 → 权限”里，一共有四个档位：</p>
+<p><img data-src="/img/29-permissions.png" alt="权限的四个档位"></p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th>档位</th>
+<th>含义</th>
+<th>适合什么情况</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>请求批准</td>
+<td>agent 每次要执行命令、改文件前都先问你</td>
+<td>第一次用、正式项目、不熟悉的代码</td>
+</tr>
+<tr>
+<td>替我批准</td>
+<td>界面说明是“代你审核批准请求”，你不用逐个点确认（具体审核规则我没有深入测试）</td>
+<td>想少被打扰，又不想完全放手</td>
+</tr>
+<tr>
+<td>完全访问</td>
+<td>什么都不问，直接执行（默认值）</td>
+<td>练手项目、隔离的测试环境</td>
+</tr>
+<tr>
+<td>各智能体自己的设置</td>
+<td>不由 Orca 统一管理，沿用 Claude Code、Codex 等各自的权限配置</td>
+<td>你已经在 agent 里配好了一套权限规则</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>换成“请求批准”后，同一个设置页里 agent 的启动参数也跟着变了。Claude 变成 <code>--permission-mode default</code>，Codex 变成 <code>-a on-request -s read-only</code>（按需请求批准、默认只读）。</p>
+<p><strong>选了“请求批准”之后是什么样？</strong> 我在 main 里启动一个 Claude，让它运行 <code>npm test</code>。它准备执行命令时停了下来：①左侧边栏出现“需要你”的标记；②聊天框位置换成了一张批准卡片，写着它要用什么工具（Bash）、做什么（运行测试），以及具体的命令：</p>
+<p><img data-src="/img/36-approval-prompt.png" alt="批准卡片"></p>
+<p>卡片底部有三个按钮：</p>
+<ul>
+<li><strong>拒绝</strong>：这一步不执行。agent 会告诉你没执行成功，问你接下来怎么办；</li>
+<li><strong>在本次会话中允许</strong>：这次放行，这个会话里同类操作以后不再问；</li>
+<li><strong>允许</strong>（或按回车）：只放行这一次。</li>
+</ul>
+<p>左边的输入框可以直接告诉 agent 改做什么。右上角的 × 是取消这一次请求。</p>
+<p>实测时还遇到一个例子。我让 Claude 解释几个文件，它（背后是 DeepSeek 模型）把项目路径猜错了，想去读项目文件夹以外的地方。批准卡片的原因一栏写的是“Path is outside allowed working directories”（路径在允许的工作目录之外），我点了取消，什么都没读到。如果是“完全访问”，这一步就直接执行了。</p>
+<p>我的建议：</p>
+<ol>
+<li><strong>新手先用“请求批准”。</strong> 虽然会多点几次确认，但能看清 agent 每一步在做什么，也是学习它工作方式的好机会。</li>
+<li><strong>以下情况不要用“完全访问”</strong>：项目里有密钥、密码、证书等敏感文件；项目连着生产环境的数据库或服务器；你的电脑上有重要但没备份的数据。</li>
+<li><strong>工作树隔离的是代码，不是整台电脑。</strong> 工作树只保证不同 agent 的代码改动互不干扰，agent 仍然能访问你电脑上的其他文件、执行任何命令。别把它当成沙箱。</li>
+<li>每个 agent 也可以单独设置权限，在同一个设置页往下翻即可。</li>
+</ol>
+<h2 id="九、和“开几个终端窗口”有什么区别"><a href="#九、和“开几个终端窗口”有什么区别" class="headerlink" title="九、和“开几个终端窗口”有什么区别"></a>九、和“开几个终端窗口”有什么区别</h2><p>我最开始也有这个疑问：我开三个终端，分别跑三个 Claude Code，不也是并行吗？</p>
+<p>对比下来，区别主要在这几点：</p>
+<div class="table-container">
+<table>
+<thead>
+<tr>
+<th></th>
+<th>自己开几个终端</th>
+<th>用 Orca</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>隔离</td>
+<td>几个 agent 改同一个文件夹，容易互相覆盖。要隔离得自己建 worktree、管分支</td>
+<td>每个任务自动建好工作树和分支</td>
+</tr>
+<tr>
+<td>看进度</td>
+<td>在几个窗口之间来回切</td>
+<td>侧边栏一眼看到谁在干活、谁改完了</td>
+</tr>
+<tr>
+<td>审阅</td>
+<td>自己 <code>git diff</code>，意见要手动描述位置</td>
+<td>图形化 diff，行级批注直接发回 agent</td>
+</tr>
+<tr>
+<td>预览页面</td>
+<td>另开浏览器，描述元素要靠文字</td>
+<td>内置浏览器，点选元素发给 agent</td>
+</tr>
+<tr>
+<td>协作</td>
+<td>agent 之间互不知道对方存在</td>
+<td>agent 能自己派活给其他 agent，并汇总结果</td>
+</tr>
+<tr>
+<td>收尾</td>
+<td>自己合并、自己删 worktree</td>
+<td>可以让 agent 合并，删除前自动检查未提交更改</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>简单说，<strong>开几个终端解决的是“同时跑”，Orca 解决的是“同时跑之后怎么管”</strong>。如果你只是偶尔并行一下，开几个终端完全够用；如果经常这么干，Orca 能省下不少来回切换和手动操作。</p>
+<h2 id="十、其他功能"><a href="#十、其他功能" class="headerlink" title="十、其他功能"></a>十、其他功能</h2><p><strong>⌘K 快速跳转。</strong> 项目和工作树一多，靠这个快捷键就能直接跳到任意一个聊天、终端或工作区。</p>
+<p><img data-src="/img/25-quick-open.png" alt="快速跳转"></p>
+<p><strong>自动化。</strong> 可以给 agent 设置定时任务，比如每天回顾当天的代码变更，或者每个工作日检查一遍依赖和失败的测试。Orca 自带几个模板。注意定时任务会按时自动运行、持续消耗额度，我这次只看了创建表单，没有真的建：</p>
+<p><img data-src="/img/26-automation.png" alt="创建自动化"></p>
+<p><strong>智能提示下一步。</strong> agent 完成任务后，聊天框里有时会出现灰色的建议，按 Tab 键就能直接采用。不过并行时别顺手就按：Codex 修完问题 2 后，给我的建议是“请把问题 1 的人数为 0 校验也修复”，可问题 1 正由 Claude 在另一个工作树里修，采用的话两边会重复劳动，合并时还会多一处冲突。</p>
+<p><strong>这次没测的功能。</strong> 远程运行（SSH 主机、远程 Orca 服务器，电脑合上 agent 也不停）、手机 App（agent 需要你确认时推送通知）、Bots（在 Slack、Linear、GitHub 里 @ 它修 bug）、任务看板（直接浏览 GitHub/Linear 的 PR 和 issue）、发布分支和开 PR。这些都需要登录账号或连接外部服务，本文没有涉及。</p>
+<h2 id="十一、常见问题"><a href="#十一、常见问题" class="headerlink" title="十一、常见问题"></a>十一、常见问题</h2><p><strong>Q1：我装了某个 agent，但 Orca 里没显示？</strong></p>
+<p>先在普通终端里输入它的命令（比如 <code>claude</code> 或 <code>codex</code>），确认能运行。能运行的话，到“设置 → 智能体”，点“已安装”旁边的“刷新”。还是不行，就完全退出 Orca 再重新打开。</p>
+<p>如果你是刚装完 agent，或者刚改过环境变量（比如 PATH），也需要重启 Orca 才能识别到。</p>
+<p><strong>Q2：左下角一直显示“Orca 更新失败”？</strong></p>
+<p>我这次测试时也一直有这个提示。它只是检查更新失败了，不影响正常使用。在国内网络或开了代理的环境下比较常见。想更新的话，可以直接去官网或 GitHub Releases 下载新版本覆盖安装。</p>
+<p><strong>Q3：DeepSeek Harness 的终端模式报错？</strong></p>
+<p>Orca 默认用 <code>dsh-tui</code> 命令启动它，但这个命令不在系统路径里，我本机的 DeepSeek Harness 也没有对应的 tui 配置（只有 acp、desktop、web 三个），所以报错了：</p>
+<p><img data-src="/img/09-dsh-terminal-error.jpg" alt="DSH 终端模式报错"></p>
+<p>最省事的办法是用聊天模式，聊天模式走的是 <code>dsh --profile acp</code>，开箱即用。想用终端模式的话，需要在“设置 → 智能体 → DeepSeek Harness”里填上可执行文件的完整路径，并确认对应的配置存在。其他 agent 遇到类似的“找不到命令”报错，思路也一样。</p>
+<p><strong>Q4：agent 改的文件在哪？我在项目文件夹里找不到。</strong></p>
+<p>在工作树里，不在原项目文件夹里。默认路径是 <code>~/orca/workspaces/&lt;项目名&gt;/&lt;工作树名&gt;</code>。合并回 main 之后，原项目文件夹里才能看到这些改动。</p>
+<p><strong>Q5：想搜索以前的聊天记录，搜不到？</strong></p>
+<p>会话全文搜索默认是关闭的。到“设置 → 隐私与安全”里打开“智能体会话搜索”。</p>
+<p><strong>Q6：一个工作树里能同时跑好几个 agent 吗？</strong></p>
+<p>可以。在工作树里点标签栏的 + 号，再选一个 agent 就行（见第 5.3 节的截图）。但它们改的是同一份代码，容易互相覆盖，一般建议一个工作树只放一个干活的 agent。</p>
+<h2 id="十二、总结"><a href="#十二、总结" class="headerlink" title="十二、总结"></a>十二、总结</h2><p>用完一圈，我觉得 <strong>Orca 把“一个人和一个 AI 聊天写代码”变成了“一个人带一支 AI 小队”。</strong></p>
+<ul>
+<li><strong>最值得一试的三个功能</strong>：并行工作树、行级批注发回 agent、设计模式；</li>
+<li><strong>最容易忽略的三件事</strong>：收工时要合并和清理、并行会加倍消耗额度、默认权限是完全访问；</li>
+<li><strong>上手建议</strong>：先在小项目上用一个 agent，把“建工作树 → 干活 → 审阅 → 提交 → 合并 → 删除”完整走一遍，再逐步增加并行数量。</li>
+</ul>
+<p>装了一堆 AI 编程助手，怎么一起用？Orca 的答案是让它们各占一个工作树并行干活，你只负责派活、审阅和合并。能在终端里运行的 agent 它都能接管，模型继续由 agent 自己配置。WorkBuddy 这类纯图形界面的应用，不在它的管理范围内。</p>
+<hr>
+<h2 id="附录-A：命令行速查"><a href="#附录-A：命令行速查" class="headerlink" title="附录 A：命令行速查"></a>附录 A：命令行速查</h2><p>前面的大部分操作也能用命令行完成（批注、设计模式这类还是在界面上做更方便）。这对喜欢敲命令的人更快，也是 agent 能指挥 agent 的基础（agent 就是通过这些命令操作 Orca 的）。<code>orca --help</code> 一共列出了四百多条命令，下面是本文用到的：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># 基本状态</span></span><br><span class="line">orca status                          <span class="comment"># 查看 Orca 是否在运行</span></span><br><span class="line">orca agent installed                 <span class="comment"># 列出本机可用的 agent</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 项目和工作树</span></span><br><span class="line">orca repo add --path &lt;项目路径&gt;                    <span class="comment"># 添加项目</span></span><br><span class="line">orca worktree create --repo name:&lt;项目&gt; --name &lt;工作树名&gt; \</span><br><span class="line">  --agent &lt;agent&gt; --surface chat --prompt <span class="string">"&lt;任务&gt;"</span>   <span class="comment"># 建工作树并直接派任务</span></span><br><span class="line">orca agent launch --worktree name:&lt;工作树名&gt; --agent &lt;agent&gt; --prompt <span class="string">"&lt;任务&gt;"</span>   <span class="comment"># 在已有工作树里再启动一个 agent</span></span><br><span class="line">orca worktree ps                     <span class="comment"># 查看所有工作树里 agent 的状态、最后的问答</span></span><br><span class="line">orca worktree rm --worktree name:&lt;工作树名&gt;   <span class="comment"># 删除工作树（分支会保留）</span></span><br><span class="line"></span><br><span class="line"><span class="comment"># 终端和浏览器</span></span><br><span class="line">orca terminal create --worktree name:&lt;工作树名&gt; --<span class="built_in">command</span> <span class="string">"&lt;命令&gt;"</span>   <span class="comment"># 在工作树里开终端跑命令</span></span><br><span class="line">orca tab create --worktree name:&lt;工作树名&gt; --url &lt;地址&gt; --split right  <span class="comment"># 在右侧分屏打开网页</span></span><br><span class="line">orca <span class="built_in">set</span> media --color-scheme dark   <span class="comment"># 让内置浏览器模拟深色模式</span></span><br></pre></td></tr></table></figure>
+<p>举个例子，第 5.1 节的另外两个并行任务，我就是用命令行建的：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">orca worktree create --repo name:demo-repo --name round-two-decimals \</span><br><span class="line">  --agent codex --surface chat --prompt <span class="string">"README 里的已知问题 2……"</span></span><br><span class="line"></span><br><span class="line">orca worktree create --repo name:demo-repo --name dark-mode \</span><br><span class="line">  --agent dsh --surface chat --prompt <span class="string">"README 里的已知问题 3……"</span></span><br></pre></td></tr></table></figure>
+<p>我最常用的是 <code>orca worktree ps</code>，一屏就能看到所有工作树里 agent 的状态，以及最后一次问了什么、答了什么。</p>
+<h2 id="附录-B：演示项目一键创建脚本"><a href="#附录-B：演示项目一键创建脚本" class="headerlink" title="附录 B：演示项目一键创建脚本"></a>附录 B：演示项目一键创建脚本</h2><p>用任意代码编辑器（比如 VS Code）新建一个文件，把下面的内容粘贴进去，保存为 <code>create-demo.sh</code>。然后打开终端（macOS 上按 ⌘ 空格，搜索“终端”），用 <code>cd</code> 进入这个文件所在的文件夹，运行 <code>bash create-demo.sh</code> 即可。需要 git，跑测试需要 Node.js 18 以上，打开网页需要 python3。</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">#!/usr/bin/env bash</span></span><br><span class="line"><span class="comment"># 一键创建《Orca 上手实测》里用到的演示项目：一个故意留了 3 个 bug 的小费计算器。</span></span><br><span class="line"><span class="comment"># 用法：bash create-demo.sh [目录名]   （默认 tip-calculator）</span></span><br><span class="line"><span class="comment"># 需要：git、Node.js 18+（跑测试用）、python3（起本地网页用）</span></span><br><span class="line"><span class="built_in">set</span> -euo pipefail</span><br><span class="line">DIR=<span class="string">"<span class="variable">$&#123;1:-tip-calculator&#125;</span>"</span></span><br><span class="line"><span class="keyword">if</span> [ -e <span class="string">"<span class="variable">$DIR</span>"</span> ]; <span class="keyword">then</span> <span class="built_in">echo</span> <span class="string">"目录 <span class="variable">$DIR</span> 已存在，换个名字吧"</span>; <span class="built_in">exit</span> 1; <span class="keyword">fi</span></span><br><span class="line">mkdir -p <span class="string">"<span class="variable">$DIR</span>"</span> &amp;&amp; <span class="built_in">cd</span> <span class="string">"<span class="variable">$DIR</span>"</span></span><br><span class="line">git init -q -b main</span><br><span class="line"></span><br><span class="line">cat &gt; README.md &lt;&lt;<span class="string">'EOF'</span></span><br><span class="line"><span class="comment"># 小费计算器（Orca 演示项目）</span></span><br><span class="line"></span><br><span class="line">一个用来演示 Orca 多 agent 并行开发的小项目。</span><br><span class="line"></span><br><span class="line">已知问题（留给 agent 去做）：</span><br><span class="line">1. 人数填 0 时会显示 Infinity，需要校验输入。</span><br><span class="line">2. 结果没有保留两位小数。</span><br><span class="line">3. 没有深色模式。</span><br><span class="line">EOF</span><br><span class="line"></span><br><span class="line">cat &gt; index.html &lt;&lt;<span class="string">'EOF'</span></span><br><span class="line">&lt;!doctype html&gt;</span><br><span class="line">&lt;html lang=<span class="string">"zh-CN"</span>&gt;</span><br><span class="line">&lt;head&gt;</span><br><span class="line">  &lt;meta charset=<span class="string">"utf-8"</span> /&gt;</span><br><span class="line">  &lt;title&gt;小费计算器&lt;/title&gt;</span><br><span class="line">  &lt;link rel=<span class="string">"stylesheet"</span> href=<span class="string">"style.css"</span> /&gt;</span><br><span class="line">&lt;/head&gt;</span><br><span class="line">&lt;body&gt;</span><br><span class="line">  &lt;main class=<span class="string">"card"</span>&gt;</span><br><span class="line">    &lt;h1&gt;小费计算器&lt;/h1&gt;</span><br><span class="line">    &lt;label&gt;账单金额 &lt;input id=<span class="string">"bill"</span> <span class="built_in">type</span>=<span class="string">"number"</span> value=<span class="string">"100"</span> /&gt;&lt;/label&gt;</span><br><span class="line">    &lt;label&gt;小费比例 (%) &lt;input id=<span class="string">"rate"</span> <span class="built_in">type</span>=<span class="string">"number"</span> value=<span class="string">"15"</span> /&gt;&lt;/label&gt;</span><br><span class="line">    &lt;label&gt;人数 &lt;input id=<span class="string">"people"</span> <span class="built_in">type</span>=<span class="string">"number"</span> value=<span class="string">"2"</span> /&gt;&lt;/label&gt;</span><br><span class="line">    &lt;button id=<span class="string">"calc"</span>&gt;计算&lt;/button&gt;</span><br><span class="line">    &lt;p id=<span class="string">"result"</span>&gt;&lt;/p&gt;</span><br><span class="line">  &lt;/main&gt;</span><br><span class="line">  &lt;script <span class="built_in">type</span>=<span class="string">"module"</span> src=<span class="string">"app.js"</span>&gt;&lt;/script&gt;</span><br><span class="line">&lt;/body&gt;</span><br><span class="line">&lt;/html&gt;</span><br><span class="line">EOF</span><br><span class="line"></span><br><span class="line">cat &gt; style.css &lt;&lt;<span class="string">'EOF'</span></span><br><span class="line">body &#123; font-family: system-ui, sans-serif; background: <span class="comment">#f3f4f6; display: flex; justify-content: center; padding-top: 60px; &#125;</span></span><br><span class="line">.card &#123; background: <span class="comment">#fff; padding: 24px 32px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.08); width: 320px; &#125;</span></span><br><span class="line">label &#123; display: block; margin: 12px 0; &#125;</span><br><span class="line">input &#123; width: 100%; padding: 6px; margin-top: 4px; &#125;</span><br><span class="line">button &#123; padding: 8px 16px; background: <span class="comment">#2563eb; color: #fff; border: 0; border-radius: 6px; &#125;</span></span><br><span class="line">EOF</span><br><span class="line"></span><br><span class="line">cat &gt; tip.js &lt;&lt;<span class="string">'EOF'</span></span><br><span class="line">// 计算每人应付金额（含小费）</span><br><span class="line"><span class="built_in">export</span> <span class="keyword">function</span> perPerson(bill, ratePercent, people) &#123;</span><br><span class="line">  const total = bill + bill * ratePercent / 100;</span><br><span class="line">  <span class="built_in">return</span> total / people;</span><br><span class="line">&#125;</span><br><span class="line">EOF</span><br><span class="line"></span><br><span class="line">cat &gt; app.js &lt;&lt;<span class="string">'EOF'</span></span><br><span class="line">import &#123; perPerson &#125; from <span class="string">'./tip.js'</span>;</span><br><span class="line">document.getElementById(<span class="string">'calc'</span>).addEventListener(<span class="string">'click'</span>, () =&gt; &#123;</span><br><span class="line">  const bill = Number(document.getElementById(<span class="string">'bill'</span>).value);</span><br><span class="line">  const rate = Number(document.getElementById(<span class="string">'rate'</span>).value);</span><br><span class="line">  const people = Number(document.getElementById(<span class="string">'people'</span>).value);</span><br><span class="line">  document.getElementById(<span class="string">'result'</span>).textContent = `每人应付：<span class="variable">$&#123;perPerson(bill, rate, people)&#125;</span>`;</span><br><span class="line">&#125;);</span><br><span class="line">EOF</span><br><span class="line"></span><br><span class="line">cat &gt; tip.test.js &lt;&lt;<span class="string">'EOF'</span></span><br><span class="line">import &#123; <span class="built_in">test</span> &#125; from <span class="string">'node:test'</span>;</span><br><span class="line">import assert from <span class="string">'node:assert/strict'</span>;</span><br><span class="line">import &#123; perPerson &#125; from <span class="string">'./tip.js'</span>;</span><br><span class="line"></span><br><span class="line"><span class="built_in">test</span>(<span class="string">'100 元、15% 小费、2 人，每人 57.5'</span>, () =&gt; &#123;</span><br><span class="line">  assert.equal(perPerson(100, 15, 2), 57.5);</span><br><span class="line">&#125;);</span><br><span class="line">EOF</span><br><span class="line"></span><br><span class="line">cat &gt; package.json &lt;&lt;<span class="string">'EOF'</span></span><br><span class="line">&#123; <span class="string">"name"</span>: <span class="string">"tip-calculator"</span>, <span class="string">"version"</span>: <span class="string">"0.1.0"</span>, <span class="string">"type"</span>: <span class="string">"module"</span>, <span class="string">"scripts"</span>: &#123; <span class="string">"test"</span>: <span class="string">"node --test"</span>, <span class="string">"start"</span>: <span class="string">"python3 -m http.server 5173"</span> &#125; &#125;</span><br><span class="line">EOF</span><br><span class="line"></span><br><span class="line">git add -A</span><br><span class="line">git -c user.name=<span class="string">"Orca Demo"</span> -c user.email=<span class="string">"demo@example.com"</span> commit -qm <span class="string">"init: 小费计算器演示项目"</span></span><br><span class="line"><span class="built_in">echo</span> <span class="string">"✓ 演示项目已创建：<span class="variable">$(pwd)</span>"</span></span><br><span class="line"><span class="built_in">echo</span> <span class="string">"  跑测试：npm test        打开网页：npm start 然后访问 http://localhost:5173"</span></span><br><span class="line"><span class="built_in">echo</span> <span class="string">"  下一步：在 Orca 左侧「项目」旁点 +，把这个文件夹加进去"</span></span><br></pre></td></tr></table></figure>
+
+    </div>
+
+    
+    
+    
+
+      <footer class="post-footer">
+          
+          <div class="post-tags">
+              <a href="/tags/Orca/" rel="tag"><i class="fa fa-tag"></i> Orca</a>
+              <a href="/tags/AI-%E7%BC%96%E7%A8%8B/" rel="tag"><i class="fa fa-tag"></i> AI 编程</a>
+              <a href="/tags/%E5%A4%9A%E6%99%BA%E8%83%BD%E4%BD%93/" rel="tag"><i class="fa fa-tag"></i> 多智能体</a>
+          </div>
+
+        
+<div class="post-share">
+  <!-- 自定义分享按钮 -->
+  <div class="share-title">分享到</div>
+  <div class="custom-share-btns">
+    <button class="cs-btn cs-btn-qrcode" onclick="openShareModal()">
+      <span class="cs-icon">📱</span>
+      <span class="cs-label">二维码</span>
+    </button>
+    <button class="cs-btn cs-btn-copy" id="csCopyBtn" onclick="copyPageUrl()">
+      <span class="cs-icon">🔗</span>
+      <span class="cs-label" id="csCopyLabel">复制链接</span>
+    </button>
+  </div>
+
+  <!-- 二维码弹窗 -->
+  <div class="cs-modal-overlay" id="csModalOverlay" onclick="closeShareModal(event)">
+    <div class="cs-modal" onclick="event.stopPropagation()">
+      <button class="cs-modal-close" onclick="closeShareModal()">&times;</button>
+      <div class="cs-modal-title" id="csModalTitle">扫描二维码分享</div>
+      <div class="cs-modal-hint" id="csModalHint"></div>
+      <div class="cs-qrcode" id="csQrcode"></div>
+      <button class="cs-copy-img-btn" id="csCopyImgBtn" onclick="copyQrcodeImage()">
+        <span id="csCopyImgLabel">📋 复制为图片</span>
+      </button>
+      <div class="cs-modal-url" id="csModalUrl"></div>
+    </div>
+  </div>
+
+  <!-- 原有 social-share.js -->
+  <div class="social-share" data-sites="wechat,weibo,qzone,qq,douban"></div>
+</div>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/social-share.js@1.0.16/dist/css/share.min.css">
+<script pjax src="https://cdn.jsdelivr.net/npm/social-share.js@1.0.16/dist/js/social-share.min.js"></script>
+<script pjax src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+
+<style>
+/* 自定义分享按钮 */
+.custom-share-btns {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.cs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  border: 1px solid #e0e0e0;
+  border-radius: 20px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  color: #555;
+  transition: all 0.2s ease;
+  outline: none;
+}
+.cs-btn:hover {
+  border-color: #2563eb;
+  color: #2563eb;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.15);
+}
+.cs-btn:active { transform: scale(0.96); }
+.cs-btn-qrcode:hover { border-color: #2563eb; color: #2563eb; }
+.cs-btn-copy:hover { border-color: #f59e0b; color: #f59e0b; box-shadow: 0 2px 8px rgba(245, 158, 11, 0.15); }
+.cs-icon { font-size: 16px; line-height: 1; }
+.cs-label { white-space: nowrap; }
+
+/* 弹窗 */
+.cs-modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 9999;
+  justify-content: center;
+  align-items: center;
+  backdrop-filter: blur(2px);
+}
+.cs-modal-overlay.active { display: flex; }
+.cs-modal {
+  background: #fff;
+  border-radius: 16px;
+  padding: 28px 32px 24px;
+  max-width: 340px;
+  width: 90%;
+  text-align: center;
+  position: relative;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+  animation: csFadeIn 0.2s ease;
+}
+@keyframes csFadeIn {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+.cs-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  border: none;
+  background: none;
+  font-size: 22px;
+  color: #999;
+  cursor: pointer;
+  line-height: 1;
+  padding: 4px 8px;
+}
+.cs-modal-close:hover { color: #333; }
+.cs-modal-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: #1a1a2e;
+  margin-bottom: 6px;
+}
+.cs-modal-hint {
+  font-size: 13px;
+  color: #888;
+  margin-bottom: 18px;
+  line-height: 1.5;
+}
+.cs-qrcode {
+  display: inline-block;
+  padding: 12px;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  margin-bottom: 14px;
+}
+.cs-qrcode img { display: block; }
+.cs-copy-img-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 16px;
+  margin-bottom: 14px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 13px;
+  color: #555;
+  transition: all 0.2s;
+}
+.cs-copy-img-btn:hover {
+  border-color: #2563eb;
+  color: #2563eb;
+  background: #f0f4ff;
+}
+.cs-copy-img-btn:active { transform: scale(0.96); }
+.cs-modal-url {
+  font-size: 12px;
+  color: #aaa;
+  word-break: break-all;
+  line-height: 1.5;
+  max-width: 100%;
+}
+
+/* 暗色主题适配 */
+@media (prefers-color-scheme: dark) {
+  .cs-btn {
+    background: #1e293b;
+    border-color: #334155;
+    color: #cbd5e1;
+  }
+  .cs-btn:hover {
+    border-color: #60a5fa;
+    color: #60a5fa;
+  }
+  .cs-btn-copy:hover { border-color: #fbbf24; color: #fbbf24; }
+  .cs-modal {
+    background: #1e293b;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  }
+  .cs-modal-title { color: #e2e8f0; }
+  .cs-modal-hint { color: #94a3b8; }
+  .cs-qrcode { border-color: #334155; }
+  .cs-modal-close { color: #64748b; }
+  .cs-modal-close:hover { color: #e2e8f0; }
+  .cs-modal-url { color: #64748b; }
+  .cs-copy-img-btn {
+    background: #0f172a;
+    border-color: #475569;
+    color: #cbd5e1;
+  }
+  .cs-copy-img-btn:hover {
+    border-color: #60a5fa;
+    color: #60a5fa;
+    background: #1e293b;
+  }
+}
+
+/* 移动端 */
+@media (max-width: 500px) {
+  .custom-share-btns { gap: 8px; }
+  .cs-btn { padding: 7px 14px; font-size: 13px; }
+  .cs-modal { padding: 22px 20px 18px; }
+}
+</style>
+
+<script pjax>
+(function() {
+  var qrcodeInstance = null;
+
+  window.openShareModal = function() {
+    var overlay = document.getElementById('csModalOverlay');
+    var title = document.getElementById('csModalTitle');
+    var hint = document.getElementById('csModalHint');
+    var qrcodeEl = document.getElementById('csQrcode');
+    var urlEl = document.getElementById('csModalUrl');
+    var pageUrl = window.location.href;
+
+    title.textContent = '扫描二维码分享';
+    hint.textContent = '用手机扫码即可在手机上打开本篇文章';
+    urlEl.textContent = pageUrl;
+
+    // 清除旧二维码
+    qrcodeEl.innerHTML = '';
+
+    // 生成新二维码
+    if (typeof QRCode !== 'undefined') {
+      qrcodeInstance = new QRCode(qrcodeEl, {
+        text: pageUrl,
+        width: 200,
+        height: 200,
+        colorDark: '#1a1a2e',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    overlay.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  };
+
+  window.closeShareModal = function(e) {
+    if (e && e.target !== e.currentTarget && e.type === 'click') return;
+    var overlay = document.getElementById('csModalOverlay');
+    overlay.classList.remove('active');
+    document.body.style.overflow = '';
+  };
+
+  // ESC 关闭
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      var overlay = document.getElementById('csModalOverlay');
+      if (overlay.classList.contains('active')) {
+        overlay.classList.remove('active');
+        document.body.style.overflow = '';
+      }
+    }
+  });
+
+  window.copyPageUrl = function() {
+    var btn = document.getElementById('csCopyBtn');
+    var label = document.getElementById('csCopyLabel');
+    var pageUrl = window.location.href;
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(pageUrl).then(function() {
+        showCopied(btn, label);
+      }).catch(function() {
+        fallbackCopy(pageUrl, btn, label);
+      });
+    } else {
+      fallbackCopy(pageUrl, btn, label);
+    }
+  };
+
+  function fallbackCopy(text, btn, label) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;left:-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); showCopied(btn, label); }
+    catch(e) { label.textContent = '复制失败'; }
+    document.body.removeChild(ta);
+  }
+
+  function showCopied(btn, label) {
+    label.textContent = '✅ 已复制';
+    btn.classList.add('cs-copied');
+    setTimeout(function() {
+      label.textContent = '复制链接';
+      btn.classList.remove('cs-copied');
+    }, 2000);
+  }
+
+  window.copyQrcodeImage = function() {
+    var btn = document.getElementById('csCopyImgBtn');
+    var label = document.getElementById('csCopyImgLabel');
+    var qrcodeEl = document.getElementById('csQrcode');
+    var canvas = qrcodeEl.querySelector('canvas');
+
+    if (!canvas) {
+      // qrcodejs 可能用 img 标签渲染，尝试从 img 获取
+      var img = qrcodeEl.querySelector('img');
+      if (img) {
+        // 创建 canvas 从 img 绘制
+        canvas = document.createElement('canvas');
+        canvas.width = img.width || 200;
+        canvas.height = img.height || 200;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+      }
+    }
+
+    if (!canvas) { label.textContent = '❌ 生成失败'; return; }
+
+    canvas.toBlob(function(blob) {
+      if (!blob) { label.textContent = ' 生成失败'; return; }
+
+      if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
+        var item = new ClipboardItem({ 'image/png': blob });
+        navigator.clipboard.write([item]).then(function() {
+          label.textContent = '✅ 已复制';
+          setTimeout(function() { label.textContent = ' 复制为图片'; }, 2000);
+        }).catch(function() {
+          label.textContent = '❌ 复制失败';
+          setTimeout(function() { label.textContent = '📋 复制为图片'; }, 2000);
+        });
+      } else {
+        // fallback: 下载图片
+        var url = canvas.toDataURL('image/png');
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'qrcode.png';
+        a.click();
+        label.textContent = '️ 已下载';
+        setTimeout(function() { label.textContent = '📋 复制为图片'; }, 2000);
+      }
+    }, 'image/png');
+  };
+})();
+</script>
+
+
+        
+
+
+        
+    <div class="post-nav">
+      <div class="post-nav-item">
+    <a href="/2026/12/20/113_rattle-proofs-from-source-to-machine-code/" rel="prev" title="让 AI 交出证明：拆解 Anthropic 的 Rattle">
+      <i class="fa fa-chevron-left"></i> 让 AI 交出证明：拆解 Anthropic 的 Rattle
+    </a></div>
+      <div class="post-nav-item"></div>
+    </div>
+      </footer>
+    
+  </article>
+  
+  
+  
+
+  </div>
+
+
+          </div>
+          
+    <div class="comments" id="valine-comments"></div>
+
+<script>
+  window.addEventListener('tabs:register', () => {
+    let { activeClass } = CONFIG.comments;
+    if (CONFIG.comments.storage) {
+      activeClass = localStorage.getItem('comments_active') || activeClass;
+    }
+    if (activeClass) {
+      let activeTab = document.querySelector(`a[href="#comment-${activeClass}"]`);
+      if (activeTab) {
+        activeTab.click();
+      }
+    }
+  });
+  if (CONFIG.comments.storage) {
+    window.addEventListener('tabs:click', event => {
+      if (!event.target.matches('.tabs-comment .tab-content .tab-pane')) return;
+      let commentClass = event.target.classList[1];
+      localStorage.setItem('comments_active', commentClass);
+    });
+  }
+</script>
+
+        </div>
+          
+  
+  <div class="toggle sidebar-toggle">
+    <span class="toggle-line toggle-line-first"></span>
+    <span class="toggle-line toggle-line-middle"></span>
+    <span class="toggle-line toggle-line-last"></span>
+  </div>
+
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+
+      <ul class="sidebar-nav motion-element">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <!--noindex-->
+      <div class="post-toc-wrap sidebar-panel">
+          <div class="post-toc motion-element"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#一、先搞懂几个词"><span class="nav-number">1.</span> <span class="nav-text">一、先搞懂几个词</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#二、它能管理哪些工具"><span class="nav-number">2.</span> <span class="nav-text">二、它能管理哪些工具</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#三、安装和准备"><span class="nav-number">3.</span> <span class="nav-text">三、安装和准备</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#3-1-前置条件"><span class="nav-number">3.1.</span> <span class="nav-text">3.1 前置条件</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-2-下载安装"><span class="nav-number">3.2.</span> <span class="nav-text">3.2 下载安装</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-3-（可选）在普通终端里使用-orca-命令"><span class="nav-number">3.3.</span> <span class="nav-text">3.3 （可选）在普通终端里使用 orca 命令</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-4-先把权限调好"><span class="nav-number">3.4.</span> <span class="nav-text">3.4 先把权限调好</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#3-5-准备一个练手项目"><span class="nav-number">3.5.</span> <span class="nav-text">3.5 准备一个练手项目</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#四、走通一个任务：从建工作树到提交"><span class="nav-number">4.</span> <span class="nav-text">四、走通一个任务：从建工作树到提交</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#4-1-添加项目"><span class="nav-number">4.1.</span> <span class="nav-text">4.1 添加项目</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-2-创建工作树"><span class="nav-number">4.2.</span> <span class="nav-text">4.2 创建工作树</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-3-让-agent-干活"><span class="nav-number">4.3.</span> <span class="nav-text">4.3 让 agent 干活</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-4-审阅改动，把意见发回给-agent"><span class="nav-number">4.4.</span> <span class="nav-text">4.4 审阅改动，把意见发回给 agent</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-5-提交"><span class="nav-number">4.5.</span> <span class="nav-text">4.5 提交</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#4-6-agent-跑偏了怎么办"><span class="nav-number">4.6.</span> <span class="nav-text">4.6 agent 跑偏了怎么办</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#五、进阶：多个-agent-同时干活"><span class="nav-number">5.</span> <span class="nav-text">五、进阶：多个 agent 同时干活</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#5-1-三个-bug-交给三个-agent"><span class="nav-number">5.1.</span> <span class="nav-text">5.1 三个 bug 交给三个 agent</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-2-内置浏览器和设计模式"><span class="nav-number">5.2.</span> <span class="nav-text">5.2 内置浏览器和设计模式</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-3-编排：让-agent-指挥-agent"><span class="nav-number">5.3.</span> <span class="nav-text">5.3 编排：让 agent 指挥 agent</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#5-4-聊天和终端随时切换"><span class="nav-number">5.4.</span> <span class="nav-text">5.4 聊天和终端随时切换</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#六、收工：合并、冲突和清理"><span class="nav-number">6.</span> <span class="nav-text">六、收工：合并、冲突和清理</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#6-1-先把每个工作树提交"><span class="nav-number">6.1.</span> <span class="nav-text">6.1 先把每个工作树提交</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-2-合并回-main"><span class="nav-number">6.2.</span> <span class="nav-text">6.2 合并回 main</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-3-怎样少遇到冲突"><span class="nav-number">6.3.</span> <span class="nav-text">6.3 怎样少遇到冲突</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#6-4-删除用完的工作树"><span class="nav-number">6.4.</span> <span class="nav-text">6.4 删除用完的工作树</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#七、费用：并行意味着加倍消耗"><span class="nav-number">7.</span> <span class="nav-text">七、费用：并行意味着加倍消耗</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#八、安全：权限到底怎么设"><span class="nav-number">8.</span> <span class="nav-text">八、安全：权限到底怎么设</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#九、和“开几个终端窗口”有什么区别"><span class="nav-number">9.</span> <span class="nav-text">九、和“开几个终端窗口”有什么区别</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#十、其他功能"><span class="nav-number">10.</span> <span class="nav-text">十、其他功能</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#十一、常见问题"><span class="nav-number">11.</span> <span class="nav-text">十一、常见问题</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#十二、总结"><span class="nav-number">12.</span> <span class="nav-text">十二、总结</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#附录-A：命令行速查"><span class="nav-number">13.</span> <span class="nav-text">附录 A：命令行速查</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#附录-B：演示项目一键创建脚本"><span class="nav-number">14.</span> <span class="nav-text">附录 B：演示项目一键创建脚本</span></a></li></ol></div>
+      </div>
+      <!--/noindex-->
+
+      <div class="site-overview-wrap sidebar-panel">
+        <div class="site-author motion-element" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="Zou Rongsheng"
+      src="/images/avatar.jpg">
+  <p class="site-author-name" itemprop="name">Zou Rongsheng</p>
+  <div class="site-description" itemprop="description"></div>
+</div>
+<div class="site-state-wrap motion-element">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+          <a href="/archives/">
+        
+          <span class="site-state-item-count">230</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+            <a href="/categories/">
+          
+        <span class="site-state-item-count">29</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+            <a href="/tags/">
+          
+        <span class="site-state-item-count">103</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author motion-element">
+      <span class="links-of-author-item">
+        <a href="https://github.com/donehub" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;donehub" rel="noopener" target="_blank"><i class="fa fa-fw fa-github"></i>GitHub</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="https://gitlab.com/donelab" title="GitLab → https:&#x2F;&#x2F;gitlab.com&#x2F;donelab" rel="noopener" target="_blank"><i class="fa fa-fw fa-gitlab"></i>GitLab</a>
+      </span>
+      <span class="links-of-author-item">
+        <a href="mailto:stablecarter@gmail.com" title="E-Mail → mailto:stablecarter@gmail.com" rel="noopener" target="_blank"><i class="fa fa-fw fa-envelope"></i>E-Mail</a>
+      </span>
+  </div>
+
+
+
+      </div>
+
+    </div>
+  </aside>
+  <div id="sidebar-dimmer"></div>
+
+
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        
+  
+  <div class="languages" style="display: none;">
+    <label class="lang-select-label">
+      <i class="fa fa-language"></i>
+      <span>中文</span>
+      <i class="fa fa-angle-up" aria-hidden="true"></i>
+    </label>
+    <select class="lang-select" data-canonical="">
+      
+        <option value="zh-CN" data-href="/2026/12/21/114_Orca-hands-on-running-multiple-AI-coding-agents/index.html" selected="">
+          中文
+        </option>
+      
+        <option value="en" data-href="/en/2026/12/21/114_Orca-hands-on-running-multiple-AI-coding-agents-en/index.html" selected="">
+          English
+        </option>
+      
+    </select>
+  </div>
+
+        
+
+<div class="copyright">
+  
+  &copy; 
+  <span itemprop="copyrightYear">2026</span>
+  <span class="with-love">
+    <i class="fa fa-user"></i>
+  </span>
+  <span class="author" itemprop="copyrightHolder">Zou Rongsheng</span>
+</div>
+
+        
+<div class="busuanzi-count">
+  <script pjax async src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+    <span class="post-meta-item" id="busuanzi_container_site_uv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-user"></i>
+      </span>
+      <span class="site-uv" title="总访客量">
+        <span id="busuanzi_value_site_uv"></span>
+      </span>
+    </span>
+    <span class="post-meta-divider">|</span>
+    <span class="post-meta-item" id="busuanzi_container_site_pv" style="display: none;">
+      <span class="post-meta-item-icon">
+        <i class="fa fa-eye"></i>
+      </span>
+      <span class="site-pv" title="总访问量">
+        <span id="busuanzi_value_site_pv"></span>
+      </span>
+    </span>
+</div>
+
+
+
+
+
+
+
+
+      </div>
+    </footer>
+  </div>
+
+  
+  <script src="/lib/anime.min.js"></script>
+  <script src="//cdn.jsdelivr.net/gh/theme-next/theme-next-pjax@0/pjax.min.js"></script>
+  <script src="//cdn.jsdelivr.net/npm/jquery@3/dist/jquery.min.js"></script>
+  <script src="//cdn.jsdelivr.net/gh/fancyapps/fancybox@3/dist/jquery.fancybox.min.js"></script>
+  <script src="//cdn.jsdelivr.net/npm/lozad@1/dist/lozad.min.js"></script>
+  <script src="/lib/velocity/velocity.min.js"></script>
+  <script src="/lib/velocity/velocity.ui.min.js"></script>
+
+<script src="/js/utils.js"></script>
+
+<script src="/js/motion.js"></script>
+
+
+<script src="/js/schemes/muse.js"></script>
+
+
+<script src="/js/next-boot.js"></script>
+
+  <script>
+var pjax = new Pjax({
+  selectors: [
+    'head title',
+    '#page-configurations',
+    '.content-wrap',
+    '.post-toc-wrap',
+    '.languages',
+    '#pjax'
+  ],
+  switches: {
+    '.post-toc-wrap': Pjax.switches.innerHTML
+  },
+  analytics: false,
+  cacheBust: false,
+  scrollTo : !CONFIG.bookmark.enable
+});
+
+window.addEventListener('pjax:success', () => {
+  document.querySelectorAll('script[pjax], script#page-configurations, #pjax script').forEach(element => {
+    var code = element.text || element.textContent || element.innerHTML || '';
+    var parent = element.parentNode;
+    parent.removeChild(element);
+    var script = document.createElement('script');
+    if (element.id) {
+      script.id = element.id;
+    }
+    if (element.className) {
+      script.className = element.className;
+    }
+    if (element.type) {
+      script.type = element.type;
+    }
+    if (element.src) {
+      script.src = element.src;
+      // Force synchronous loading of peripheral JS.
+      script.async = false;
+    }
+    if (element.getAttribute('pjax') !== null) {
+      script.setAttribute('pjax', '');
+    }
+    if (code !== '') {
+      script.appendChild(document.createTextNode(code));
+    }
+    parent.appendChild(script);
+  });
+  NexT.boot.refresh();
+  // Define Motion Sequence & Bootstrap Motion.
+  if (CONFIG.motion.enable) {
+    NexT.motion.integrator
+      .init()
+      .add(NexT.motion.middleWares.subMenu)
+      .add(NexT.motion.middleWares.postList)
+      .bootstrap();
+  }
+  NexT.utils.updateSidebarPosition();
+});
+</script>
+
+
+
+
+  
+  <script pjax>
+    (function(){
+      var bp = document.createElement('script');
+      var curProtocol = window.location.protocol.split(':')[0];
+      bp.src = (curProtocol === 'https') ? 'https://zz.bdstatic.com/linksubmit/push.js' : 'http://push.zhanzhang.baidu.com/push.js';
+      var s = document.getElementsByTagName("script")[0];
+      s.parentNode.insertBefore(bp, s);
+    })();
+  </script>
+
+
+
+
+  
+<script src="/js/local-search.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <div id="pjax">
+  
+
+  
+
+  
+
+
+<script>
+NexT.utils.loadComments(document.querySelector('#valine-comments'), () => {
+  NexT.utils.getScript('//unpkg.com/valine/dist/Valine.min.js', () => {
+    var GUEST = ['nick', 'mail', 'link'];
+    var guest = 'nick,mail,link';
+    guest = guest.split(',').filter(item => {
+      return GUEST.includes(item);
+    });
+    new Valine({
+      el         : '#valine-comments',
+      verify     : false,
+      notify     : false,
+      appId      : 'e1rlrL10LAnwowqgQjT6zsWH-gzGzoHsz',
+      appKey     : 'WwnfQwCHnYIEshkQjuCm5qmR',
+      placeholder: "Just go go",
+      avatar     : 'mm',
+      meta       : guest,
+      pageSize   : '10' || 10,
+      visitor    : false,
+      lang       : 'zh-cn',
+      path       : location.pathname,
+      recordIP   : false,
+      serverURLs : ''
+    });
+  }, window.Valine);
+});
+</script>
+
+    </div>
+</body>
+</html>
